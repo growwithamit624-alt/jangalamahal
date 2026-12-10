@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Hind Siliguri", system-ui, -apple-system, sans-serif;
+  --font-bengali: "Hind Siliguri", "Inter", sans-serif;
+  --color-jda-black: #08090C;
+  --color-jda-charcoal: #111318;
+  --color-jda-orange: #FF8A00;
+  --color-jda-orange-hover: #E67A00;
+  --color-jda-grey: #A1A1AA;
+  --color-jda-surface: #F5F6F8;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: #111318;
+    background-color: #08090C;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid #FF8A00;
+    outline-offset: 2px;
+  }
+}
+
+.font-bengali {
+  font-family: "Hind Siliguri", "Inter", sans-serif;
+}
+
+/* Subtle technological grid pattern */
+.bg-tech-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.bg-tech-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Compositor-only ambient motion */
+@keyframes jda-float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes jda-orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes jda-orbit-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes jda-glow-breathe {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.68;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes jda-header-beam {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(320%);
+    opacity: 0;
+  }
+}
+
+@keyframes jda-cta-sweep {
+  0% {
+    transform: translateX(-160%) skewX(-22deg);
+  }
+  45%, 100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+@keyframes jda-coming-soon-glow {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.animate-jda-float {
+  animation: jda-float-slow 7s ease-in-out infinite;
+}
+
+.animate-jda-orbit-cw {
+  animation: jda-orbit-cw 42s linear infinite;
+}
+
+.animate-jda-orbit-ccw {
+  animation: jda-orbit-ccw 58s linear infinite;
+}
+
+.animate-jda-glow {
+  animation: jda-glow-breathe 9s ease-in-out infinite;
+}
+
+.animate-jda-header-beam {
+  animation: jda-header-beam 11s ease-in-out infinite;
+}
+
+.animate-jda-cta-sweep {
+  animation: jda-cta-sweep 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-jda-coming-soon-glow {
+  animation: jda-coming-soon-glow 4s ease-in-out infinite;
+}
+
+@media (max-width: 767px) {
+  .animate-jda-orbit-cw,
+  .animate-jda-orbit-ccw {
+    animation-duration: 75s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-jda-float,
+  .animate-jda-orbit-cw,
+  .animate-jda-orbit-ccw,
+  .animate-jda-glow,
+  .animate-jda-header-beam,
+  .animate-jda-cta-sweep,
+  .animate-jda-coming-soon-glow {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

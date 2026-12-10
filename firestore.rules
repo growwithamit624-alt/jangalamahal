@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'growwithamit624@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCourse(course) {
+      return course in [
+        'Basic Computer Application',
+        'Advanced Computer & AI Office Productivity',
+        'AI & Digital Marketing Professional',
+        'Advanced AI, Digital Marketing & Technology',
+        'Advanced Generative AI',
+        'Agentic AI (Notify on Launch)',
+        'Not Decided / Need Guidance'
+      ];
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll([
+          'studentName',
+          'guardianName',
+          'mobileNumber',
+          'email',
+          'courseInterested',
+          'educationalQualification',
+          'message',
+          'status',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'studentName',
+          'guardianName',
+          'mobileNumber',
+          'email',
+          'courseInterested',
+          'educationalQualification',
+          'message',
+          'status',
+          'createdAt'
+        ])
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100
+        && data.guardianName is string && data.guardianName.size() <= 100
+        && data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 15
+        && data.mobileNumber.matches('^[0-9+\\-\\s]{10,15}$')
+        && data.email is string && data.email.size() <= 150
+        && data.email.matches('^$|^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$')
+        && data.courseInterested is string && data.courseInterested.size() <= 100 && isValidCourse(data.courseInterested)
+        && data.educationalQualification is string && data.educationalQualification.size() >= 2 && data.educationalQualification.size() <= 120
+        && data.message is string && data.message.size() <= 1000
+        && data.status is string && data.status in ['new', 'contacted', 'enrolled', 'closed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 150
+        && data.role is string && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    // Enquiries Collection: Public strictly-validated create, Admin-only PII read/manage
+    match /enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(enquiryId)
+        && isValidEnquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(enquiryId)
+        && isAdmin()
+        && isValidEnquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(enquiryId) && isAdmin();
+    }
+
+    // Admins Roster Collection: Strictly managed by verified bootstrap admin
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isBootstrapAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isBootstrapAdmin();
+      allow create: if isValidId(adminId)
+        && isBootstrapAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId)
+        && isBootstrapAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isValidId(adminId) && isBootstrapAdmin();
+    }
+  }
+}

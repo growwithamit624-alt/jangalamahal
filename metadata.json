@@ -1,0 +1,6 @@
+{
+  "name": "Jangalmahal Digital Academy",
+  "description": "Jangalmahal Digital Academy (JDA) is a modern Computer and AI Training Centre in Jhargram, West Bengal offering structured programs in Computer Education, Artificial Intelligence, and Digital Marketing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
