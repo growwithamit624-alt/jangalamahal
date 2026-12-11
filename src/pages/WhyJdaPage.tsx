@@ -70,7 +70,7 @@ const comparisonRows = [
   {
     dimension: 'Approach to AI & Modern Tech',
     ordinary: 'Rarely integrated into regular student learning tracks.',
-    jda: 'Core part of our identity: "শুধু কম্পিউটার শিক্ষা নয়, AI ও আধুনিক প্রযুক্তির পথে।"',
+    jda: 'Core part of our identity: "শুধু কম্পিউটার শিক্ষা নয়, AI ও আধুনিক প্রযুক্তির পথে আগামীর প্রস্তুতি।"',
   },
   {
     dimension: 'Learning Pace & Guidance',

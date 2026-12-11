@@ -57,7 +57,7 @@ export function PageHeroBanner({
             {title}
           </h1>
           {bengaliSlogan && (
-            <p className="font-bengali mt-5 text-lg sm:text-xl text-[#FF8A00] font-medium">
+            <p className="font-bengali mt-5 text-lg sm:text-xl text-[#FF8A00] font-medium leading-relaxed max-w-3xl">
               &ldquo;{bengaliSlogan}&rdquo;
             </p>
           )}

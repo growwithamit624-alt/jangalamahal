@@ -148,12 +148,12 @@ export function HomePage() {
                 initial={prefersReduced ? false : { opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                className="font-bengali text-[34px] sm:text-[46px] lg:text-[54px] xl:text-[58px] font-bold tracking-tight leading-[1.2] text-white"
+                className="font-bengali text-[30px] sm:text-[42px] lg:text-[48px] xl:text-[54px] font-bold tracking-tight leading-[1.24] text-white"
               >
                 <span className="block">শুধু কম্পিউটার শিক্ষা নয়,</span>
                 <span className="block mt-1">
                   <span className="text-[#FF8A00]">AI</span> ও{' '}
-                  <span className="text-[#FF8A00]">আধুনিক প্রযুক্তির</span> পথে।
+                  <span className="text-[#FF8A00]">আধুনিক প্রযুক্তির</span> পথে আগামীর প্রস্তুতি।
                 </span>
               </motion.h1>
 

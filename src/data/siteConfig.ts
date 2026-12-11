@@ -15,7 +15,7 @@ export const siteConfig = {
   brandName: 'Jangalmahal Digital Academy',
   shortName: 'JDA',
   category: 'Modern Computer & AI Education Institute',
-  sloganBn: 'শুধু কম্পিউটার শিক্ষা নয়, AI ও আধুনিক প্রযুক্তির পথে।',
+  sloganBn: 'শুধু কম্পিউটার শিক্ষা নয়, AI ও আধুনিক প্রযুক্তির পথে আগামীর প্রস্তুতি।',
   heroSubtitleBn:
     'কম্পিউটার শিক্ষা, Artificial Intelligence এবং আধুনিক Digital Skills শেখার নতুন অভিজ্ঞতা।',
   locationShort: 'Jhargram, West Bengal, India',
