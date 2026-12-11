@@ -17,7 +17,7 @@ export const siteConfig = {
   category: 'Modern Computer & AI Education Institute',
   sloganBn: 'শুধু কম্পিউটার শিক্ষা নয়, AI ও আধুনিক প্রযুক্তির পথে আগামীর প্রস্তুতি।',
   heroSubtitleBn:
-    'কম্পিউটার শিক্ষা, Artificial Intelligence এবং আধুনিক Digital Skills শেখার নতুন অভিজ্ঞতা।',
+    'Modern Computer Education, Artificial Intelligence ও Digital Marketing—শিখুন সহজভাবে, বাস্তব প্রয়োগের মাধ্যমে।',
   locationShort: 'Jhargram, West Bengal, India',
   serviceArea: 'Jhargram and the wider Jangalmahal region, West Bengal',
 

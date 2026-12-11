@@ -133,49 +133,58 @@ export function HomePage() {
         />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-            <div className="lg:col-span-6 xl:col-span-6">
-              <motion.p
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+            <div className="lg:col-span-6 xl:col-span-6 max-w-[590px]">
+              {/* Eyebrow */}
+              <motion.div
                 initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                className="text-xs sm:text-[13px] font-semibold tracking-[0.16em] uppercase text-[#FF8A00] mb-5"
+                className="inline-flex items-center gap-2.5 mb-5 sm:mb-6"
               >
-                JANGALMAHAL DIGITAL ACADEMY · JHARGRAM
-              </motion.p>
+                <span className="h-px w-6 bg-[#FF8A00]" aria-hidden="true" />
+                <p className="text-[11px] sm:text-xs font-semibold tracking-[0.18em] uppercase text-[#FF8A00]">
+                  JANGALMAHAL DIGITAL ACADEMY · JHARGRAM
+                </p>
+              </motion.div>
 
+              {/* Main Bengali Headline — 2 balanced lines on desktop */}
               <motion.h1
                 initial={prefersReduced ? false : { opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                className="font-bengali text-[30px] sm:text-[42px] lg:text-[48px] xl:text-[54px] font-bold tracking-tight leading-[1.24] text-white"
+                className="font-bengali text-[32px] min-[390px]:text-[35px] sm:text-[44px] lg:text-[44px] xl:text-[50px] font-semibold tracking-[-0.01em] leading-[1.24] sm:leading-[1.2] text-white"
               >
-                <span className="block">শুধু কম্পিউটার শিক্ষা নয়,</span>
-                <span className="block mt-1">
-                  <span className="text-[#FF8A00]">AI</span> ও{' '}
-                  <span className="text-[#FF8A00]">আধুনিক প্রযুক্তির</span> পথে আগামীর প্রস্তুতি।
+                <span className="block">কম্পিউটার থেকে AI—</span>
+                <span className="block mt-1.5 sm:mt-2 text-[#FF8A00]">
+                  শিখুন আগামীর প্রযুক্তি, আজই।
                 </span>
               </motion.h1>
 
+              {/* Supporting Copy */}
               <motion.p
                 initial={prefersReduced ? false : { opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                className="font-bengali mt-5 sm:mt-6 text-base sm:text-lg lg:text-[19px] text-[#A1A1AA] leading-[1.75] max-w-xl"
+                className="font-bengali mt-5 sm:mt-6 text-[15.5px] sm:text-[17.5px] lg:text-[18.5px] font-normal text-[#B8BCC6] leading-[1.82] tracking-[0.005em] max-w-[560px]"
               >
-                {siteConfig.heroSubtitleBn}
+                <span className="text-white font-medium">Modern Computer Education</span>,{' '}
+                <span className="text-white font-medium">Artificial Intelligence</span> ও{' '}
+                <span className="text-white font-medium">Digital Marketing</span>
+                <span className="text-[#FF8A00]">—</span>শিখুন সহজভাবে, বাস্তব প্রয়োগের মাধ্যমে।
               </motion.p>
 
+              {/* Primary & Secondary CTAs */}
               <motion.div
                 initial={prefersReduced ? false : { opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5"
+                className="mt-8 sm:mt-9 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5"
               >
                 <MagneticWrapper strength={0.18} className="w-full sm:w-auto">
                   <Link
                     to="/courses"
-                    className="group relative overflow-hidden w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-4 text-xs sm:text-sm font-semibold tracking-[0.06em] uppercase text-[#08090C] bg-[#FF8A00] hover:bg-[#FFA02E] rounded-xl transition-all duration-200 hover:shadow-[0_0_28px_rgba(255,138,0,0.45)] whitespace-nowrap"
+                    className="group relative overflow-hidden w-full sm:w-auto min-h-[50px] inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 text-xs sm:text-[13px] font-semibold tracking-[0.08em] uppercase text-[#08090C] bg-[#FF8A00] hover:bg-[#FFA02E] rounded-xl transition-all duration-200 hover:shadow-[0_0_28px_rgba(255,138,0,0.45)] whitespace-nowrap"
                   >
                     <span
                       aria-hidden="true"
@@ -188,32 +197,40 @@ export function HomePage() {
 
                 <Link
                   to="/contact"
-                  className="w-full sm:w-auto inline-flex items-center justify-center px-6 sm:px-7 py-4 text-xs sm:text-sm font-semibold tracking-[0.06em] uppercase text-white bg-white/[0.05] hover:bg-white/[0.11] border border-white/15 hover:border-[#FF8A00]/60 rounded-xl transition-all duration-200 backdrop-blur-sm whitespace-nowrap"
+                  className="w-full sm:w-auto min-h-[50px] inline-flex items-center justify-center px-6 sm:px-7 py-3.5 text-xs sm:text-[13px] font-semibold tracking-[0.08em] uppercase text-white bg-white/[0.04] hover:bg-white/[0.1] border border-white/18 hover:border-[#FF8A00]/60 rounded-xl transition-all duration-200 backdrop-blur-sm whitespace-nowrap"
                 >
                   ENQUIRE NOW
                 </Link>
               </motion.div>
 
+              {/* Four Learning Focus Areas */}
               <motion.div
                 initial={prefersReduced ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.6, delay: 0.34 }}
-                className="mt-9 pt-6 border-t border-white/10 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-[13px] text-[#A1A1AA]"
+                className="mt-9 sm:mt-10 pt-6 border-t border-white/10"
               >
-                <span className="text-white font-medium">Core Focus:</span>
-                <span>Computer Education</span>
-                <span aria-hidden="true" className="text-[#FF8A00]">
-                  ·
-                </span>
-                <span>Artificial Intelligence</span>
-                <span aria-hidden="true" className="text-[#FF8A00]">
-                  ·
-                </span>
-                <span>Generative AI</span>
-                <span aria-hidden="true" className="text-[#FF8A00]">
-                  ·
-                </span>
-                <span>Digital Marketing</span>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/50 mb-2.5">
+                  Core Focus
+                </p>
+                <ul
+                  aria-label="Core learning focus areas"
+                  className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13px] sm:text-sm font-medium text-[#D4D4D8]"
+                >
+                  <li>Computer Education</li>
+                  <li aria-hidden="true" className="text-[#FF8A00] font-bold">
+                    ·
+                  </li>
+                  <li>Artificial Intelligence</li>
+                  <li aria-hidden="true" className="text-[#FF8A00] font-bold">
+                    ·
+                  </li>
+                  <li>Generative AI</li>
+                  <li aria-hidden="true" className="text-[#FF8A00] font-bold">
+                    ·
+                  </li>
+                  <li>Digital Skills</li>
+                </ul>
               </motion.div>
             </div>
 
