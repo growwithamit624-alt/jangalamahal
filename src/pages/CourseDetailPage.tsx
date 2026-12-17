@@ -113,7 +113,7 @@ export function CourseDetailPage() {
               <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
                 {isComingSoon ? (
                   <Link
-                    to="/contact?course=Agentic%20AI%20(Notify%20on%20Launch)&mode=notify"
+                    to={`/contact?course=${encodeURIComponent(`${course.title} (Notify on Launch)`)}&mode=notify`}
                     className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-[#08090C] bg-[#FF8A00] hover:bg-[#FFA02E] rounded-xl transition-all hover:shadow-[0_0_24px_rgba(255,138,0,0.4)] whitespace-nowrap"
                   >
                     <Bell className="w-4 h-4" aria-hidden="true" />
@@ -483,12 +483,12 @@ export function CourseDetailPage() {
       <FinalEnquiryCta
         headline={
           isComingSoon
-            ? 'Want to be notified when Agentic AI launches?'
+            ? `Want to be notified when ${course.title} launches?`
             : `Interested in ${course.title}?`
         }
         description={
           isComingSoon
-            ? 'Register your interest through our contact form and we will reach out as soon as Agentic AI opens for admission.'
+            ? `Register your interest through our contact form and we will reach out as soon as ${course.title} opens for admission.`
             : 'Submit an admission enquiry to receive confirmed batch timings, syllabus details, and course guidance from Jangalmahal Digital Academy.'
         }
       />

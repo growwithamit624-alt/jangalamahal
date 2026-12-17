@@ -49,8 +49,15 @@ interface FormErrors {
 const MOBILE_REGEX = /^[0-9+\-\s]{10,15}$/;
 const OPTIONAL_MOBILE_REGEX = /^$|^[0-9+\-\s]{10,15}$/;
 const EMAIL_REGEX = /^$|^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-const AGENTIC_NOTIFY_OPTION = 'Agentic AI (Notify on Launch)';
+const NOTIFY_SUFFIX = ' (Notify on Launch)';
+const DEFAULT_NOTIFY_OPTION =
+  courseInterestOptions.find((opt) => opt.endsWith(NOTIFY_SUFFIX)) ||
+  'Agentic AI (Notify on Launch)';
 const DUPLICATE_WINDOW_MS = 90_000;
+
+function stripNotifySuffix(option: string): string {
+  return option.endsWith(NOTIFY_SUFFIX) ? option.slice(0, -NOTIFY_SUFFIX.length) : option;
+}
 
 export function ContactPage() {
   usePageMeta({
@@ -66,7 +73,7 @@ export function ContactPage() {
   const resolvedInitialCourse = courseInterestOptions.includes(preselectedCourse)
     ? preselectedCourse
     : modeParam === 'notify'
-      ? AGENTIC_NOTIFY_OPTION
+      ? DEFAULT_NOTIFY_OPTION
       : courseInterestOptions[0];
 
   const [formData, setFormData] = useState<EnquiryFormState>({
@@ -87,16 +94,19 @@ export function ContactPage() {
   const inFlightRef = useRef(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRefId, setSubmittedRefId] = useState<string | null>(null);
-  const [submittedWasNotify, setSubmittedWasNotify] = useState(false);
+  const [submittedNotifyCourse, setSubmittedNotifyCourse] = useState<string | null>(null);
 
   const isNotifyMode =
-    modeParam === 'notify' || formData.courseInterested === AGENTIC_NOTIFY_OPTION;
+    modeParam === 'notify' || formData.courseInterested.endsWith(NOTIFY_SUFFIX);
+  const activeNotifyCourseName = formData.courseInterested.endsWith(NOTIFY_SUFFIX)
+    ? stripNotifySuffix(formData.courseInterested)
+    : 'this upcoming program';
 
   useEffect(() => {
     if (preselectedCourse && courseInterestOptions.includes(preselectedCourse)) {
       setFormData((prev) => ({ ...prev, courseInterested: preselectedCourse }));
     } else if (modeParam === 'notify') {
-      setFormData((prev) => ({ ...prev, courseInterested: AGENTIC_NOTIFY_OPTION }));
+      setFormData((prev) => ({ ...prev, courseInterested: DEFAULT_NOTIFY_OPTION }));
     }
   }, [preselectedCourse, modeParam]);
 
@@ -198,7 +208,8 @@ export function ContactPage() {
 
     inFlightRef.current = true;
     setSubmitting(true);
-    const wasNotify = formData.courseInterested === AGENTIC_NOTIFY_OPTION;
+    const wasNotify = formData.courseInterested.endsWith(NOTIFY_SUFFIX);
+    const notifyCourseName = wasNotify ? stripNotifySuffix(formData.courseInterested) : null;
     const enquirySource = wasNotify
       ? 'Launch Notification Form'
       : preselectedCourse
@@ -229,7 +240,7 @@ export function ContactPage() {
         // Ignore storage restrictions
       }
 
-      setSubmittedWasNotify(wasNotify);
+      setSubmittedNotifyCourse(notifyCourseName);
       setSubmittedRefId(enquiryId);
       setFormData({
         studentName: '',
@@ -414,16 +425,19 @@ export function ContactPage() {
                         Coming Soon — Launch Notification
                       </p>
                       <p className="mt-1 text-xs text-[#A1A1AA] leading-relaxed">
-                        <strong className="text-white">Agentic AI</strong> is planned for a future
-                        launch at Jangalmahal Digital Academy. Leave your details below and we will
-                        notify you as soon as official curriculum and batch dates are announced.
+                        <strong className="text-white">{activeNotifyCourseName}</strong> is planned
+                        for an upcoming launch at Jangalmahal Digital Academy. Leave your details
+                        below and we will notify you as soon as admissions and batch dates are
+                        announced.
                       </p>
                     </div>
                   </div>
                 )}
 
                 <h2 className="text-2xl font-bold text-[#111318] tracking-tight">
-                  {isNotifyMode ? 'Register for Agentic AI Launch Updates' : 'Admission Enquiry Form'}
+                  {isNotifyMode
+                    ? `Register for ${activeNotifyCourseName} Updates`
+                    : 'Admission Enquiry Form'}
                 </h2>
                 <p className="mt-1.5 text-sm text-[#52525B]">
                   Fields marked with <span className="text-red-600">*</span> are required. Your
@@ -443,13 +457,13 @@ export function ContactPage() {
                     />
                     <div>
                       <h3 className="text-lg font-semibold text-[#111318]">
-                        {submittedWasNotify
+                        {submittedNotifyCourse
                           ? 'Launch Notification Registered'
                           : 'Enquiry Submitted Successfully'}
                       </h3>
                       <p className="mt-1 text-sm text-[#111318]/80 leading-relaxed">
-                        {submittedWasNotify
-                          ? 'Thank you for your interest in Agentic AI at Jangalmahal Digital Academy. We have saved your request and will notify you when this upcoming course launches.'
+                        {submittedNotifyCourse
+                          ? `Thank you for your interest in ${submittedNotifyCourse} at Jangalmahal Digital Academy. We have saved your request and will notify you when this upcoming course launches.`
                           : 'Thank you for contacting Jangalmahal Digital Academy. Your admission enquiry has been saved and our team will reach out with course details and guidance.'}
                       </p>
                       <p className="mt-3 text-xs font-medium text-[#52525B] tabular-nums">
@@ -728,7 +742,7 @@ export function ContactPage() {
                       onChange={handleFieldChange}
                       placeholder={
                         isNotifyMode
-                          ? 'Optional: Share your current background or what you hope to learn when Agentic AI launches...'
+                          ? `Optional: Share your current background or what you hope to learn when ${activeNotifyCourseName} launches...`
                           : 'Share preferred batch timing, questions about syllabus, or any specific learning goals...'
                       }
                       className="w-full px-3.5 py-3 text-sm text-[#111318] bg-white border border-neutral-300 rounded-xl focus:border-[#111318] focus:outline-none resize-y transition-colors"

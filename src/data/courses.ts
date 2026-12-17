@@ -116,7 +116,7 @@ export const coursesData: CourseItem[] = [
     title: 'Basic Computer Application',
     shortTitle: 'Basic Computer',
     categoryLabel: 'Foundation Program',
-    status: 'available',
+    status: 'coming_soon',
     icon: 'monitor',
     shortDescription:
       'A structured foundation program designed to help beginners build comfort, accuracy, and confidence in everyday computer operation and digital literacy.',
@@ -282,7 +282,7 @@ export const coursesData: CourseItem[] = [
     title: 'Advanced Computer & AI Office Productivity',
     shortTitle: 'Computer & AI Productivity',
     categoryLabel: 'Modern Productivity',
-    status: 'available',
+    status: 'coming_soon',
     icon: 'cpu',
     shortDescription:
       'Combines strong intermediate-to-advanced computer skills with modern Artificial Intelligence tools for smarter office workflows, study, and documentation.',
@@ -995,7 +995,9 @@ export const courseInterestOptions = [
   ...coursesData
     .filter((c) => c.status === 'available')
     .map((c) => c.title),
-  'Agentic AI (Notify on Launch)',
+  ...coursesData
+    .filter((c) => c.status === 'coming_soon')
+    .map((c) => `${c.title} (Notify on Launch)`),
   'Not Decided / Need Guidance',
 ];
 

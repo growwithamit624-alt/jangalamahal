@@ -13,7 +13,7 @@ export function CoursesPage() {
   usePageMeta({
     title: 'Courses | Jangalmahal Digital Academy — Computer, AI & Generative AI in Jhargram',
     description:
-      'Explore all six learning programs at Jangalmahal Digital Academy in Jhargram: Basic Computer Application, Advanced Computer & AI Office Productivity, AI & Digital Marketing Professional, Advanced AI & Technology, Advanced Generative AI, and Agentic AI (Coming Soon).',
+      'Explore all six learning programs at Jangalmahal Digital Academy in Jhargram: AI & Digital Marketing Professional, Advanced AI & Technology, Advanced Generative AI, plus Basic Computer Application (Coming Soon), Advanced Computer & AI Office Productivity (Coming Soon), and Agentic AI (Coming Soon).',
   });
 
   const courseFaqs = faqData.filter((item) => item.context === 'courses' || item.context === 'both');
@@ -28,7 +28,7 @@ export function CoursesPage() {
             Technology Courses
           </>
         }
-        subtitle="Five active programs open for course information and admission enquiry—from foundational computer literacy to Advanced Generative AI—plus our upcoming Agentic AI program."
+        subtitle="Three active AI & Digital Marketing programs open for admission enquiry—plus upcoming batches for Basic Computer Application, Advanced Computer & AI Office Productivity, and Agentic AI."
       />
 
       {/* All Six Signature Courses Grid */}

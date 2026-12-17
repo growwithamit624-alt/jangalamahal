@@ -29,7 +29,7 @@ export const faqData: FaqItem[] = [
     id: 'faq-courses-available',
     question: 'What courses are available?',
     answer:
-      'Jangalmahal Digital Academy currently offers five programs for course information and admission enquiry: (1) Basic Computer Application, (2) Advanced Computer & AI Office Productivity, (3) AI & Digital Marketing Professional, (4) Advanced AI, Digital Marketing & Technology, and (5) Advanced Generative AI. A sixth program, Agentic AI, is Coming Soon and open for launch notifications.',
+      'Jangalmahal Digital Academy currently offers three active programs open for admission enquiry: (1) AI & Digital Marketing Professional, (2) Advanced AI, Digital Marketing & Technology, and (3) Advanced Generative AI. Three additional programs—Basic Computer Application, Advanced Computer & AI Office Productivity, and Agentic AI—are Coming Soon and open for launch notifications.',
     context: 'both',
   },
   {

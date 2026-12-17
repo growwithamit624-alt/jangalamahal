@@ -76,7 +76,7 @@ export function CourseCard({ course, showOutcomes = false }: CourseCardProps) {
 
           <div className="relative z-10 mt-7 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
             <Link
-              to="/contact?course=Agentic%20AI%20(Notify%20on%20Launch)&mode=notify"
+              to={`/contact?course=${encodeURIComponent(`${course.title} (Notify on Launch)`)}&mode=notify`}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 text-xs sm:text-sm font-semibold text-white bg-white/[0.06] hover:bg-[#FF8A00] hover:text-[#08090C] border border-[#FF8A00]/55 rounded-xl transition-all duration-200 whitespace-nowrap"
             >
               <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />

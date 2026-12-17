@@ -335,9 +335,9 @@ export function HomePage() {
                 Explore Our Learning Programs
               </h2>
               <p className="mt-3 text-[15px] sm:text-base text-[#A1A1AA] leading-relaxed">
-                Five structured courses open for enquiry—spanning Computer Applications, AI Office
-                Productivity, Digital Marketing, and Advanced Generative AI—plus our upcoming
-                Agentic AI track.
+                Three active programs open for admission enquiry—spanning Digital Marketing,
+                Advanced AI &amp; Technology, and Advanced Generative AI—plus upcoming batches for
+                Basic Computer Application, Computer &amp; AI Office Productivity, and Agentic AI.
               </p>
             </div>
             <Link
