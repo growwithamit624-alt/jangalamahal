@@ -33,23 +33,91 @@ service cloud.firestore {
 
     function isAdmin() {
       return isBootstrapAdmin() || (
-        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
       );
     }
 
-    function isValidCourse(course) {
-      return course in [
-        'Basic Computer Application',
-        'Advanced Computer & AI Office Productivity',
-        'AI & Digital Marketing Professional',
-        'Advanced AI, Digital Marketing & Technology',
-        'Advanced Generative AI',
-        'Agentic AI (Notify on Launch)',
-        'Not Decided / Need Guidance'
+    function isValidStatus(status) {
+      return status in [
+        'New Enquiry',
+        'Contacted',
+        'Follow-up Required',
+        'Interested',
+        'Admission Confirmed',
+        'Not Interested',
+        'Closed',
+        'new',
+        'contacted',
+        'enrolled',
+        'closed'
       ];
     }
 
     function isValidEnquiry(data) {
+      return data.keys().hasAll([
+          'studentName',
+          'guardianName',
+          'mobileNumber',
+          'whatsappNumber',
+          'email',
+          'courseInterested',
+          'district',
+          'educationalQualification',
+          'message',
+          'source',
+          'status',
+          'assignedStaffId',
+          'assignedStaffName',
+          'adminNotes',
+          'followUpDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentName',
+          'guardianName',
+          'mobileNumber',
+          'whatsappNumber',
+          'email',
+          'courseInterested',
+          'district',
+          'educationalQualification',
+          'message',
+          'source',
+          'status',
+          'assignedStaffId',
+          'assignedStaffName',
+          'adminNotes',
+          'followUpDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100
+        && data.guardianName is string && data.guardianName.size() <= 100
+        && data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 15
+        && data.mobileNumber.matches('^[0-9+\\-\\s]{10,15}$')
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 15
+        && data.whatsappNumber.matches('^$|^[0-9+\\-\\s]{10,15}$')
+        && data.email is string && data.email.size() <= 150
+        && data.email.matches('^$|^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$')
+        && data.courseInterested is string && data.courseInterested.size() >= 2 && data.courseInterested.size() <= 100
+        && data.district is string && data.district.size() <= 80
+        && data.educationalQualification is string && data.educationalQualification.size() >= 2 && data.educationalQualification.size() <= 120
+        && data.message is string && data.message.size() <= 1000
+        && data.source is string && data.source.size() >= 2 && data.source.size() <= 80
+        && data.status is string && data.status.size() >= 2 && data.status.size() <= 40 && isValidStatus(data.status)
+        && data.assignedStaffId is string && data.assignedStaffId.size() <= 128
+        && data.assignedStaffName is string && data.assignedStaffName.size() <= 100
+        && data.adminNotes is string && data.adminNotes.size() <= 2000
+        && data.followUpDate is string && data.followUpDate.size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Legacy shape validator so older pre-upgrade enquiries can still be updated by admins cleanly
+    function isValidLegacyEnquiryUpdate(data) {
       return data.keys().hasAll([
           'studentName',
           'guardianName',
@@ -65,12 +133,20 @@ service cloud.firestore {
           'studentName',
           'guardianName',
           'mobileNumber',
+          'whatsappNumber',
           'email',
           'courseInterested',
+          'district',
           'educationalQualification',
           'message',
+          'source',
           'status',
-          'createdAt'
+          'assignedStaffId',
+          'assignedStaffName',
+          'adminNotes',
+          'followUpDate',
+          'createdAt',
+          'updatedAt'
         ])
         && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100
         && data.guardianName is string && data.guardianName.size() <= 100
@@ -78,38 +154,111 @@ service cloud.firestore {
         && data.mobileNumber.matches('^[0-9+\\-\\s]{10,15}$')
         && data.email is string && data.email.size() <= 150
         && data.email.matches('^$|^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$')
-        && data.courseInterested is string && data.courseInterested.size() <= 100 && isValidCourse(data.courseInterested)
+        && data.courseInterested is string && data.courseInterested.size() >= 2 && data.courseInterested.size() <= 100
         && data.educationalQualification is string && data.educationalQualification.size() >= 2 && data.educationalQualification.size() <= 120
         && data.message is string && data.message.size() <= 1000
-        && data.status is string && data.status in ['new', 'contacted', 'enrolled', 'closed']
-        && data.createdAt is timestamp;
+        && data.status is string && data.status.size() >= 2 && data.status.size() <= 40 && isValidStatus(data.status)
+        && data.createdAt is timestamp
+        && (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 15 && data.whatsappNumber.matches('^$|^[0-9+\\-\\s]{10,15}$')))
+        && (!('district' in data) || (data.district is string && data.district.size() <= 80))
+        && (!('source' in data) || (data.source is string && data.source.size() <= 80))
+        && (!('assignedStaffId' in data) || (data.assignedStaffId is string && data.assignedStaffId.size() <= 128))
+        && (!('assignedStaffName' in data) || (data.assignedStaffName is string && data.assignedStaffName.size() <= 100))
+        && (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 2000))
+        && (!('followUpDate' in data) || (data.followUpDate is string && data.followUpDate.size() <= 30))
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
     function isValidAdminUser(data) {
-      return data.keys().hasAll(['email', 'role', 'createdAt'])
-        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+      return data.keys().hasAll(['email', 'name', 'role', 'active', 'createdAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'active', 'createdAt'])
         && data.email is string && data.email.size() >= 5 && data.email.size() <= 150
+        && data.name is string && data.name.size() <= 100
         && data.role is string && data.role == 'admin'
+        && data.active is bool
         && data.createdAt is timestamp;
     }
 
-    // Enquiries Collection: Public strictly-validated create, Admin-only PII read/manage
+    function isValidCourseRecord(data) {
+      return data.keys().hasAll(['title', 'category', 'duration', 'status', 'description', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'duration', 'status', 'description', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+        && data.duration is string && data.duration.size() >= 2 && data.duration.size() <= 60
+        && data.status is string && data.status in ['active', 'coming_soon', 'archived']
+        && data.description is string && data.description.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffMember(data) {
+      return data.keys().hasAll(['name', 'role', 'phone', 'email', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'role', 'phone', 'email', 'active', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.role is string && data.role.size() >= 2 && data.role.size() <= 80
+        && data.phone is string && data.phone.size() <= 15
+        && data.email is string && data.email.size() <= 150
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['enquiryId', 'studentName', 'action', 'details', 'actorUid', 'actorEmail', 'createdAt'])
+        && data.keys().hasOnly(['enquiryId', 'studentName', 'action', 'details', 'actorUid', 'actorEmail', 'createdAt'])
+        && data.enquiryId is string && data.enquiryId.size() >= 1 && data.enquiryId.size() <= 128
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 80
+        && data.details is string && data.details.size() <= 500
+        && data.actorUid is string && data.actorUid == request.auth.uid
+        && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 150
+        && data.createdAt is timestamp;
+    }
+
+    // 1. Enquiries Collection: Public strictly-validated create, Admin-only PII read/manage
     match /enquiries/{enquiryId} {
       allow get: if isValidId(enquiryId) && isAdmin();
       allow list: if isAdmin();
       allow create: if isValidId(enquiryId)
         && isValidEnquiry(incoming())
-        && incoming().status == 'new'
-        && incoming().createdAt == request.time;
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            incoming().status == 'New Enquiry'
+            && incoming().assignedStaffId == ''
+            && incoming().assignedStaffName == ''
+            && incoming().adminNotes == ''
+            && incoming().followUpDate == ''
+          )
+        );
       allow update: if isValidId(enquiryId)
         && isAdmin()
-        && isValidEnquiry(incoming())
+        && isValidLegacyEnquiryUpdate(incoming())
         && incoming().createdAt == existing().createdAt
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName',
+          'guardianName',
+          'mobileNumber',
+          'whatsappNumber',
+          'email',
+          'courseInterested',
+          'district',
+          'educationalQualification',
+          'message',
+          'source',
+          'status',
+          'assignedStaffId',
+          'assignedStaffName',
+          'adminNotes',
+          'followUpDate',
+          'updatedAt'
+        ]);
       allow delete: if isValidId(enquiryId) && isAdmin();
     }
 
-    // Admins Roster Collection: Strictly managed by verified bootstrap admin
+    // 2. Admins Roster Collection: Strictly managed by verified bootstrap owner
     match /admins/{adminId} {
       allow get: if isValidId(adminId) && (isBootstrapAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
       allow list: if isBootstrapAdmin();
@@ -121,8 +270,55 @@ service cloud.firestore {
         && isBootstrapAdmin()
         && isValidAdminUser(incoming())
         && incoming().createdAt == existing().createdAt
-        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'name', 'role', 'active']);
       allow delete: if isValidId(adminId) && isBootstrapAdmin();
+    }
+
+    // 3. Courses Collection: Admin-managed program directory
+    match /courses/{courseId} {
+      allow get: if isValidId(courseId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(courseId)
+        && isAdmin()
+        && isValidCourseRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(courseId)
+        && isAdmin()
+        && isValidCourseRecord(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'duration', 'status', 'description', 'updatedAt']);
+      allow delete: if isValidId(courseId) && isAdmin();
+    }
+
+    // 4. Staff Collection: Admin-managed staff & counsellors
+    match /staff/{staffId} {
+      allow get: if isValidId(staffId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(staffId)
+        && isAdmin()
+        && isValidStaffMember(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(staffId)
+        && isAdmin()
+        && isValidStaffMember(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'phone', 'email', 'active', 'updatedAt']);
+      allow delete: if isValidId(staffId) && isAdmin();
+    }
+
+    // 5. Activity Logs Collection: Immutable audit trail created by verified admins
+    match /activity_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId)
+        && isAdmin()
+        && isValidActivityLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
     }
   }
 }

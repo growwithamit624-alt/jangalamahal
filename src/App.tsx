@@ -11,6 +11,9 @@ import { GalleryPage } from './pages/GalleryPage';
 import { FounderPage } from './pages/FounderPage';
 import { ContactPage } from './pages/ContactPage';
 import { LegalPage } from './pages/LegalPage';
+import { AdminAuthProvider } from './context/AdminAuthContext';
+import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 
 function NotFoundPage() {
   return (
@@ -41,21 +44,28 @@ export default function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/courses" element={<CoursesPage />} />
-            <Route path="/courses/:slug" element={<CourseDetailPage />} />
-            <Route path="/why-jda" element={<WhyJdaPage />} />
-            <Route path="/gallery" element={<GalleryPage />} />
-            <Route path="/founder" element={<FounderPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/privacy-policy" element={<LegalPage type="privacy" />} />
-            <Route path="/terms-and-conditions" element={<LegalPage type="terms" />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
+        <AdminAuthProvider>
+          <Routes>
+            {/* Private JDA Admin Portal (Completely separate from public website layout) */}
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route path="/admin/*" element={<AdminDashboardPage />} />
+
+            {/* Public Jangalmahal Digital Academy Website */}
+            <Route element={<Layout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/courses" element={<CoursesPage />} />
+              <Route path="/courses/:slug" element={<CourseDetailPage />} />
+              <Route path="/why-jda" element={<WhyJdaPage />} />
+              <Route path="/gallery" element={<GalleryPage />} />
+              <Route path="/founder" element={<FounderPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/privacy-policy" element={<LegalPage type="privacy" />} />
+              <Route path="/terms-and-conditions" element={<LegalPage type="terms" />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </AdminAuthProvider>
       </BrowserRouter>
     </ErrorBoundary>
   );

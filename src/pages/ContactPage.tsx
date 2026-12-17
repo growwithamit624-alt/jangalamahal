@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -7,38 +7,16 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
-  LogIn,
-  LogOut,
   Mail,
   MapPin,
   MessageCircle,
   Phone,
-  RefreshCw,
-  Shield,
 } from 'lucide-react';
-import {
-  collection,
-  doc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  type Timestamp,
-} from 'firebase/firestore';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { courseInterestOptions } from '../data/courses';
 import { getWhatsAppUrl, siteConfig } from '../data/siteConfig';
-import {
-  auth,
-  db,
-  googleProvider,
-  handleFirestoreError,
-  isFirebaseConfigured,
-  OperationType,
-} from '../lib/firebase';
+import { isFirebaseConfigured } from '../lib/firebase';
+import { createEnquiryRecord } from '../lib/adminFirestore';
+import { DISTRICT_OPTIONS } from '../types/admin';
 import { PageHeroBanner } from '../components/PageHeroBanner';
 import { Reveal } from '../components/MotionPrimitives';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -47,8 +25,11 @@ interface EnquiryFormState {
   studentName: string;
   guardianName: string;
   mobileNumber: string;
+  whatsappNumber: string;
+  sameAsMobile: boolean;
   email: string;
   courseInterested: string;
+  district: string;
   educationalQualification: string;
   message: string;
 }
@@ -57,35 +38,19 @@ interface FormErrors {
   studentName?: string;
   guardianName?: string;
   mobileNumber?: string;
+  whatsappNumber?: string;
   email?: string;
   courseInterested?: string;
+  district?: string;
   educationalQualification?: string;
   message?: string;
 }
 
-type EnquiryStatus = 'new' | 'contacted' | 'enrolled' | 'closed';
-
-interface StoredEnquiry {
-  id: string;
-  studentName: string;
-  guardianName: string;
-  mobileNumber: string;
-  email: string;
-  courseInterested: string;
-  educationalQualification: string;
-  message: string;
-  status: EnquiryStatus;
-  createdAt?: Timestamp | null;
-}
-
 const MOBILE_REGEX = /^[0-9+\-\s]{10,15}$/;
+const OPTIONAL_MOBILE_REGEX = /^$|^[0-9+\-\s]{10,15}$/;
 const EMAIL_REGEX = /^$|^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const AGENTIC_NOTIFY_OPTION = 'Agentic AI (Notify on Launch)';
-
-function generateEnquiryId(): string {
-  const randomPart = Math.random().toString(36).slice(2, 8);
-  return `enq_${Date.now()}_${randomPart}`;
-}
+const DUPLICATE_WINDOW_MS = 90_000;
 
 export function ContactPage() {
   usePageMeta({
@@ -108,26 +73,21 @@ export function ContactPage() {
     studentName: '',
     guardianName: '',
     mobileNumber: '',
+    whatsappNumber: '',
+    sameAsMobile: true,
     email: '',
     courseInterested: resolvedInitialCourse,
+    district: 'Jhargram',
     educationalQualification: '',
     message: '',
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const inFlightRef = useRef(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRefId, setSubmittedRefId] = useState<string | null>(null);
   const [submittedWasNotify, setSubmittedWasNotify] = useState(false);
-
-  // Admin Enquiry Management State (Authenticated verified admin only)
-  const [adminPanelOpen, setAdminPanelOpen] = useState(false);
-  const [authUser, setAuthUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [enquiriesList, setEnquiriesList] = useState<StoredEnquiry[]>([]);
-  const [loadingEnquiries, setLoadingEnquiries] = useState(false);
-  const [adminError, setAdminError] = useState<string | null>(null);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const isNotifyMode =
     modeParam === 'notify' || formData.courseInterested === AGENTIC_NOTIFY_OPTION;
@@ -140,24 +100,14 @@ export function ContactPage() {
     }
   }, [preselectedCourse, modeParam]);
 
-  useEffect(() => {
-    if (!isFirebaseConfigured) {
-      setAuthLoading(false);
-      return;
-    }
-    const unsub = onAuthStateChanged(auth, (user) => {
-      setAuthUser(user);
-      setAuthLoading(false);
-    });
-    return unsub;
-  }, []);
-
   const validateForm = (data: EnquiryFormState): FormErrors => {
     const nextErrors: FormErrors = {};
     const studentName = data.studentName.trim();
     const guardianName = data.guardianName.trim();
     const mobile = data.mobileNumber.trim();
+    const whatsapp = (data.sameAsMobile ? data.mobileNumber : data.whatsappNumber).trim();
     const email = data.email.trim();
+    const district = data.district.trim();
     const qualification = data.educationalQualification.trim();
     const message = data.message.trim();
 
@@ -170,11 +120,17 @@ export function ContactPage() {
     if (!MOBILE_REGEX.test(mobile)) {
       nextErrors.mobileNumber = 'Please enter a valid 10 to 15 digit mobile number.';
     }
+    if (!OPTIONAL_MOBILE_REGEX.test(whatsapp)) {
+      nextErrors.whatsappNumber = 'Please enter a valid 10 to 15 digit WhatsApp number or leave blank.';
+    }
     if (email.length > 150 || !EMAIL_REGEX.test(email)) {
       nextErrors.email = 'Please enter a valid email address or leave this field blank.';
     }
     if (!courseInterestOptions.includes(data.courseInterested)) {
       nextErrors.courseInterested = 'Please select a course from the list.';
+    }
+    if (district.length > 80) {
+      nextErrors.district = 'District / location must be 80 characters or fewer.';
     }
     if (qualification.length < 2 || qualification.length > 120) {
       nextErrors.educationalQualification =
@@ -190,7 +146,13 @@ export function ContactPage() {
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData((prev) => {
+      const next = { ...prev, [name]: value };
+      if (name === 'mobileNumber' && prev.sameAsMobile) {
+        next.whatsappNumber = value;
+      }
+      return next;
+    });
     if (errors[name as keyof FormErrors]) {
       setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
@@ -198,6 +160,7 @@ export function ContactPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (inFlightRef.current || submitting) return;
     setSubmitError(null);
 
     const validationErrors = validateForm(formData);
@@ -208,28 +171,63 @@ export function ContactPage() {
 
     if (!isFirebaseConfigured) {
       setSubmitError(
-        'Firebase Firestore is not configured in this environment. No enquiry was saved to a database. Please contact the academy directly via phone or WhatsApp.'
+        'Enquiry service is currently offline. Please contact Jangalmahal Digital Academy directly on 7001189925 or WhatsApp.'
       );
       return;
     }
 
-    setSubmitting(true);
-    const enquiryId = generateEnquiryId();
-    const path = `enquiries/${enquiryId}`;
-    const wasNotify = formData.courseInterested === AGENTIC_NOTIFY_OPTION;
+    const effectiveWhatsapp = (
+      formData.sameAsMobile ? formData.mobileNumber : formData.whatsappNumber
+    ).trim();
+    const fingerprint = `${formData.mobileNumber.replace(/\D/g, '')}_${formData.courseInterested}`;
 
     try {
-      await setDoc(doc(db, 'enquiries', enquiryId), {
-        studentName: formData.studentName.trim().slice(0, 100),
-        guardianName: formData.guardianName.trim().slice(0, 100),
-        mobileNumber: formData.mobileNumber.trim().slice(0, 15),
-        email: formData.email.trim().slice(0, 150),
+      const prevRaw = sessionStorage.getItem('jda_last_enquiry');
+      if (prevRaw) {
+        const parsed = JSON.parse(prevRaw) as { key: string; ts: number };
+        if (parsed.key === fingerprint && Date.now() - parsed.ts < DUPLICATE_WINDOW_MS) {
+          setSubmitError(
+            'Your enquiry for this course and mobile number was just received. Please wait a moment before submitting again, or call 7001189925 for immediate assistance.'
+          );
+          return;
+        }
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+
+    inFlightRef.current = true;
+    setSubmitting(true);
+    const wasNotify = formData.courseInterested === AGENTIC_NOTIFY_OPTION;
+    const enquirySource = wasNotify
+      ? 'Launch Notification Form'
+      : preselectedCourse
+        ? 'Course Enquiry Form'
+        : 'Website Admission Form';
+
+    try {
+      const enquiryId = await createEnquiryRecord({
+        studentName: formData.studentName,
+        guardianName: formData.guardianName,
+        mobileNumber: formData.mobileNumber,
+        whatsappNumber: effectiveWhatsapp,
+        email: formData.email,
         courseInterested: formData.courseInterested,
-        educationalQualification: formData.educationalQualification.trim().slice(0, 120),
-        message: formData.message.trim().slice(0, 1000),
-        status: 'new',
-        createdAt: serverTimestamp(),
+        district: formData.district,
+        educationalQualification: formData.educationalQualification,
+        message: formData.message,
+        source: enquirySource,
+        status: 'New Enquiry',
       });
+
+      try {
+        sessionStorage.setItem(
+          'jda_last_enquiry',
+          JSON.stringify({ key: fingerprint, ts: Date.now() })
+        );
+      } catch {
+        // Ignore storage restrictions
+      }
 
       setSubmittedWasNotify(wasNotify);
       setSubmittedRefId(enquiryId);
@@ -237,90 +235,21 @@ export function ContactPage() {
         studentName: '',
         guardianName: '',
         mobileNumber: '',
+        whatsappNumber: '',
+        sameAsMobile: true,
         email: '',
         courseInterested: courseInterestOptions[0],
+        district: 'Jhargram',
         educationalQualification: '',
         message: '',
       });
-    } catch (error) {
-      try {
-        handleFirestoreError(error, OperationType.CREATE, path);
-      } catch {
-        setSubmitError(
-          'We could not save your enquiry right now due to a connection or permission issue. Please check your internet connection or reach us directly on 7001189925.'
-        );
-      }
+    } catch {
+      setSubmitError(
+        'We could not save your enquiry right now due to a connection issue. Please check your internet connection or reach us directly on 7001189925.'
+      );
     } finally {
+      inFlightRef.current = false;
       setSubmitting(false);
-    }
-  };
-
-  const loadAdminEnquiries = async () => {
-    if (!authUser) return;
-    setLoadingEnquiries(true);
-    setAdminError(null);
-    const path = 'enquiries';
-    try {
-      const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(50));
-      const snap = await getDocs(q);
-      const rows: StoredEnquiry[] = snap.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<StoredEnquiry, 'id'>),
-      }));
-      setEnquiriesList(rows);
-    } catch (error) {
-      try {
-        handleFirestoreError(error, OperationType.LIST, path);
-      } catch {
-        setAdminError(
-          'Access restricted: Only the verified Jangalmahal Digital Academy administrator account can view submitted enquiries.'
-        );
-      }
-    } finally {
-      setLoadingEnquiries(false);
-    }
-  };
-
-  useEffect(() => {
-    if (adminPanelOpen && authUser) {
-      void loadAdminEnquiries();
-    }
-  }, [adminPanelOpen, authUser]);
-
-  const handleAdminSignIn = async () => {
-    setAdminError(null);
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (error) {
-      setAdminError(
-        error instanceof Error ? error.message : 'Unable to sign in with Google.'
-      );
-    }
-  };
-
-  const handleAdminSignOut = async () => {
-    await signOut(auth);
-    setEnquiriesList([]);
-    setAdminError(null);
-  };
-
-  const handleStatusUpdate = async (enquiryId: string, nextStatus: EnquiryStatus) => {
-    setUpdatingId(enquiryId);
-    setAdminError(null);
-    const path = `enquiries/${enquiryId}`;
-    try {
-      await updateDoc(doc(db, 'enquiries', enquiryId), { status: nextStatus });
-      setEnquiriesList((prev) =>
-        prev.map((item) => (item.id === enquiryId ? { ...item, status: nextStatus } : item))
-      );
-    } catch (error) {
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, path);
-      } catch {
-        setAdminError('Could not update enquiry status. Please verify admin permissions.');
-      }
-    } finally {
-      setUpdatingId(null);
     }
   };
 
@@ -635,6 +564,52 @@ export function ContactPage() {
                     </div>
 
                     <div>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label
+                          htmlFor="whatsappNumber"
+                          className="block text-sm font-medium text-[#111318]"
+                        >
+                          WhatsApp Number
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 text-xs text-[#52525B] cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={formData.sameAsMobile}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setFormData((prev) => ({
+                                ...prev,
+                                sameAsMobile: checked,
+                                whatsappNumber: checked ? prev.mobileNumber : prev.whatsappNumber,
+                              }));
+                            }}
+                            className="rounded border-neutral-300 text-[#FF8A00] focus:ring-[#FF8A00]"
+                          />
+                          Same as mobile
+                        </label>
+                      </div>
+                      <input
+                        id="whatsappNumber"
+                        name="whatsappNumber"
+                        type="tel"
+                        maxLength={15}
+                        disabled={formData.sameAsMobile}
+                        value={
+                          formData.sameAsMobile ? formData.mobileNumber : formData.whatsappNumber
+                        }
+                        onChange={handleFieldChange}
+                        placeholder="WhatsApp number (optional)"
+                        aria-invalid={Boolean(errors.whatsappNumber)}
+                        className="w-full min-h-[46px] px-3.5 py-2.5 text-sm text-[#111318] bg-white disabled:bg-neutral-50 disabled:text-neutral-500 border border-neutral-300 rounded-xl focus:border-[#111318] focus:outline-none transition-colors"
+                      />
+                      {errors.whatsappNumber && (
+                        <p className="mt-1.5 text-xs text-red-600">{errors.whatsappNumber}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
                       <label
                         htmlFor="email"
                         className="block text-sm font-medium text-[#111318] mb-1.5"
@@ -654,6 +629,31 @@ export function ContactPage() {
                       />
                       {errors.email && (
                         <p className="mt-1.5 text-xs text-red-600">{errors.email}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="district"
+                        className="block text-sm font-medium text-[#111318] mb-1.5"
+                      >
+                        Location / District
+                      </label>
+                      <select
+                        id="district"
+                        name="district"
+                        value={formData.district}
+                        onChange={handleFieldChange}
+                        className="w-full min-h-[46px] px-3.5 py-2.5 text-sm text-[#111318] bg-white border border-neutral-300 rounded-xl focus:border-[#111318] focus:outline-none transition-colors"
+                      >
+                        {DISTRICT_OPTIONS.map((dist) => (
+                          <option key={dist} value={dist}>
+                            {dist}
+                          </option>
+                        ))}
+                      </select>
+                      {errors.district && (
+                        <p className="mt-1.5 text-xs text-red-600">{errors.district}</p>
                       )}
                     </div>
                   </div>
@@ -846,171 +846,6 @@ export function ContactPage() {
                 </div>
               </div>
             </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* Quiet Collapsible Academy Admin Enquiry Manager */}
-      <section className="bg-[#F5F6F8] py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white border border-neutral-200 rounded-2xl p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#111318] text-[#FF8A00] flex items-center justify-center shrink-0">
-                  <Shield className="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <h2 className="text-base font-semibold text-[#111318]">
-                    Academy Staff: Enquiry Management
-                  </h2>
-                  <p className="text-xs text-[#52525B] mt-0.5">
-                    Protected by Firebase Firestore security rules. Only verified academy
-                    administrators can sign in to view and update submitted enquiries.
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setAdminPanelOpen((prev) => !prev)}
-                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#111318] bg-[#F5F6F8] hover:bg-neutral-200/70 border border-neutral-200 rounded-xl transition-colors whitespace-nowrap cursor-pointer self-start sm:self-center"
-              >
-                {adminPanelOpen ? 'Hide Staff Panel' : 'Open Staff Panel'}
-              </button>
-            </div>
-
-            {adminPanelOpen && (
-              <div className="mt-6 pt-6 border-t border-neutral-200">
-                {authLoading ? (
-                  <p className="text-sm text-[#52525B]">Checking authentication status...</p>
-                ) : !authUser ? (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <p className="text-sm text-[#52525B]">
-                      Sign in with your authorized Google admin account to manage admission
-                      enquiries stored in Firestore.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={handleAdminSignIn}
-                      className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#111318] hover:bg-[#08090C] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      <LogIn className="w-4 h-4 text-[#FF8A00]" aria-hidden="true" />
-                      Sign In with Google
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <p className="text-xs text-[#52525B]">
-                        Signed in as{' '}
-                        <span className="font-semibold text-[#111318]">{authUser.email}</span>
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={loadAdminEnquiries}
-                          disabled={loadingEnquiries}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#111318] bg-[#F5F6F8] hover:bg-neutral-200/70 border border-neutral-200 rounded-lg cursor-pointer"
-                        >
-                          <RefreshCw
-                            className={`w-3.5 h-3.5 ${loadingEnquiries ? 'animate-spin' : ''}`}
-                            aria-hidden="true"
-                          />
-                          Refresh
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleAdminSignOut}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#52525B] hover:text-[#111318] border border-neutral-200 rounded-lg cursor-pointer"
-                        >
-                          <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                          Sign Out
-                        </button>
-                      </div>
-                    </div>
-
-                    {adminError && (
-                      <div
-                        role="alert"
-                        className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900"
-                      >
-                        {adminError}
-                      </div>
-                    )}
-
-                    {loadingEnquiries ? (
-                      <p className="text-sm text-[#52525B] py-4">Loading enquiries...</p>
-                    ) : enquiriesList.length === 0 && !adminError ? (
-                      <p className="text-sm text-[#52525B] py-4">
-                        No admission enquiries have been recorded yet.
-                      </p>
-                    ) : enquiriesList.length > 0 ? (
-                      <div className="overflow-x-auto border border-neutral-200 rounded-xl">
-                        <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                          <thead>
-                            <tr className="bg-[#F5F6F8] border-b border-neutral-200 text-xs font-semibold text-[#52525B]">
-                              <th className="py-3 px-4">Student &amp; Guardian</th>
-                              <th className="py-3 px-4">Contact</th>
-                              <th className="py-3 px-4">Course &amp; Qualification</th>
-                              <th className="py-3 px-4">Status</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-neutral-200">
-                            {enquiriesList.map((enq) => (
-                              <tr key={enq.id} className="bg-white">
-                                <td className="py-3.5 px-4 align-top">
-                                  <p className="font-semibold text-[#111318]">{enq.studentName}</p>
-                                  {enq.guardianName && (
-                                    <p className="text-xs text-[#52525B]">
-                                      Guardian: {enq.guardianName}
-                                    </p>
-                                  )}
-                                  {enq.message && (
-                                    <p className="text-xs text-[#52525B] mt-1 max-w-xs">
-                                      {enq.message}
-                                    </p>
-                                  )}
-                                </td>
-                                <td className="py-3.5 px-4 align-top tabular-nums">
-                                  <p className="text-[#111318]">{enq.mobileNumber}</p>
-                                  {enq.email && (
-                                    <p className="text-xs text-[#52525B]">{enq.email}</p>
-                                  )}
-                                </td>
-                                <td className="py-3.5 px-4 align-top">
-                                  <p className="font-medium text-[#111318]">
-                                    {enq.courseInterested}
-                                  </p>
-                                  <p className="text-xs text-[#52525B]">
-                                    {enq.educationalQualification}
-                                  </p>
-                                </td>
-                                <td className="py-3.5 px-4 align-top">
-                                  <select
-                                    aria-label={`Status for ${enq.studentName}`}
-                                    disabled={updatingId === enq.id}
-                                    value={enq.status}
-                                    onChange={(e) =>
-                                      handleStatusUpdate(enq.id, e.target.value as EnquiryStatus)
-                                    }
-                                    className="px-2.5 py-1.5 text-xs font-medium bg-[#F5F6F8] border border-neutral-300 rounded-lg text-[#111318]"
-                                  >
-                                    <option value="new">New</option>
-                                    <option value="contacted">Contacted</option>
-                                    <option value="enrolled">Enrolled</option>
-                                    <option value="closed">Closed</option>
-                                  </select>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : null}
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </div>
       </section>

@@ -2,7 +2,7 @@
   "entities": {
     "Enquiry": {
       "title": "Admission Enquiry",
-      "description": "A prospective student or guardian admission enquiry or upcoming-course launch notification submitted through the Jangalmahal Digital Academy website.",
+      "description": "A prospective student or guardian admission enquiry or launch notification submitted through the Jangalmahal Digital Academy website or recorded by academy administration.",
       "type": "object",
       "properties": {
         "studentName": {
@@ -15,14 +15,21 @@
           "type": "string",
           "minLength": 0,
           "maxLength": 100,
-          "description": "Name of parent or guardian (optional for adult learners)."
+          "description": "Name of parent or guardian (optional)."
         },
         "mobileNumber": {
           "type": "string",
           "minLength": 10,
           "maxLength": 15,
           "pattern": "^[0-9+\\-\\s]{10,15}$",
-          "description": "Contact mobile number."
+          "description": "Primary contact mobile number."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 15,
+          "pattern": "^$|^[0-9+\\-\\s]{10,15}$",
+          "description": "Optional WhatsApp number."
         },
         "email": {
           "type": "string",
@@ -35,22 +42,19 @@
           "type": "string",
           "minLength": 3,
           "maxLength": 100,
-          "enum": [
-            "Basic Computer Application",
-            "Advanced Computer & AI Office Productivity",
-            "AI & Digital Marketing Professional",
-            "Advanced AI, Digital Marketing & Technology",
-            "Advanced Generative AI",
-            "Agentic AI (Notify on Launch)",
-            "Not Decided / Need Guidance"
-          ],
           "description": "Selected JDA program of interest or upcoming launch notification."
+        },
+        "district": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Location or district of the enquirer."
         },
         "educationalQualification": {
           "type": "string",
           "minLength": 2,
           "maxLength": 120,
-          "description": "Current or completed educational level."
+          "description": "Current or completed educational qualification."
         },
         "message": {
           "type": "string",
@@ -58,15 +62,62 @@
           "maxLength": 1000,
           "description": "Optional question or message from the prospective learner."
         },
+        "source": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Originating form or channel where the enquiry was submitted."
+        },
         "status": {
           "type": "string",
-          "enum": ["new", "contacted", "enrolled", "closed"],
-          "description": "Workflow state of the enquiry; must be 'new' on creation."
+          "enum": [
+            "New Enquiry",
+            "Contacted",
+            "Follow-up Required",
+            "Interested",
+            "Admission Confirmed",
+            "Not Interested",
+            "Closed",
+            "new",
+            "contacted",
+            "enrolled",
+            "closed"
+          ],
+          "description": "Workflow state of the enquiry; must be 'New Enquiry' on public creation."
+        },
+        "assignedStaffId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "Document ID of assigned staff member (empty on public create)."
+        },
+        "assignedStaffName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Display name of assigned staff member."
+        },
+        "adminNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000,
+          "description": "Internal administration notes (empty on public create)."
+        },
+        "followUpDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "description": "Optional YYYY-MM-DD follow-up target date."
         },
         "createdAt": {
           "type": "string",
           "format": "date-time",
           "description": "Server timestamp recorded at enquiry submission."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
         }
       },
       "required": [
@@ -83,7 +134,7 @@
     },
     "AdminUser": {
       "title": "Academy Administrator",
-      "description": "Authorized academy administrator allowed to review and manage enquiries.",
+      "description": "Authorized academy administrator allowed to access the private /admin dashboard.",
       "type": "object",
       "properties": {
         "email": {
@@ -91,9 +142,17 @@
           "minLength": 5,
           "maxLength": 150
         },
+        "name": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
         "role": {
           "type": "string",
           "enum": ["admin"]
+        },
+        "active": {
+          "type": "boolean"
         },
         "createdAt": {
           "type": "string",
@@ -101,16 +160,149 @@
         }
       },
       "required": ["email", "role", "createdAt"]
+    },
+    "CourseRecord": {
+      "title": "Managed Course Record",
+      "description": "Course metadata managed by academy administrators inside the dashboard.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "coming_soon", "archived"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "category", "duration", "status", "description", "createdAt", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "Academy Staff Member",
+      "description": "Counsellor or trainer who can be assigned to follow up on enquiries.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 15
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 150
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "role", "phone", "email", "active", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "Enquiry Activity Log",
+      "description": "Immutable audit trail of admin actions taken on enquiries.",
+      "type": "object",
+      "properties": {
+        "enquiryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "details": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "actorEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["enquiryId", "studentName", "action", "details", "actorUid", "actorEmail", "createdAt"]
     }
   },
   "firestore": {
     "/enquiries/{enquiryId}": {
       "schema": { "$ref": "#/entities/Enquiry" },
-      "description": "Stores public admission enquiries and launch notifications. Public create is strictly schema-validated; read, list, update, and delete are restricted to verified academy admins to protect PII."
+      "description": "Public validated admission enquiry creation; admin-only PII read, list, update, and delete."
     },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Stores authorized administrator records keyed by Firebase Auth UID."
+      "description": "Authorized administrator accounts keyed by Firebase Auth UID."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CourseRecord" },
+      "description": "Academy courses managed inside the protected Admin Dashboard."
+    },
+    "/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Academy counsellors and staff available for enquiry assignment."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable admin audit log tracking status changes, assignments, notes, and deletions."
     }
   }
 }
