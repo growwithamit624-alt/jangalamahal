@@ -100,11 +100,33 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
       const message =
         err instanceof Error ? err.message : 'Unable to complete Google sign-in.';
-      if (!message.includes('popup-closed-by-user')) {
-        setAuthError(message);
+
+      if (code === 'auth/popup-closed-by-user' || message.includes('popup-closed-by-user')) {
+        return;
       }
+
+      if (code === 'auth/unauthorized-domain' || message.includes('auth/unauthorized-domain')) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setAuthError(
+          `This domain (${host}) is not yet listed in Firebase Authentication Authorized Domains. Add "${host}" under Firebase Console -> Authentication -> Settings -> Authorized domains, then try signing in again.`
+        );
+        return;
+      }
+
+      if (code === 'auth/popup-blocked' || message.includes('auth/popup-blocked')) {
+        setAuthError(
+          'Google Sign-In popup was blocked by your browser. Please allow popups for this site or open the app in a standalone browser tab and try again.'
+        );
+        return;
+      }
+
+      setAuthError(message);
     }
   }, []);
 
