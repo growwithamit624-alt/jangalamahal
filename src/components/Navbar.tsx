@@ -11,6 +11,7 @@ const navLinks = [
   { to: '/courses', label: 'Courses' },
   { to: '/why-jda', label: 'Why Choose JDA' },
   { to: '/contact', label: 'Contact' },
+  { to: '/admin', label: 'Admin' },
 ];
 
 export function Navbar() {
@@ -95,10 +96,10 @@ export function Navbar() {
             <BrandLogo variant="dark" compact condensed={scrolled} />
           </Link>
 
-          {/* Center: Clean 5-Link Navigation with Thin Animated Orange Underline */}
+          {/* Center: Clean Navigation with Thin Animated Orange Underline */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center gap-7 xl:gap-9"
+            className="hidden lg:flex items-center gap-6 xl:gap-8"
           >
             {navLinks.map((item) => (
               <NavLink

@@ -48,6 +48,7 @@ export default function App() {
           <Routes>
             {/* Private JDA Admin Portal (Completely separate from public website layout) */}
             <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path="/admin/*" element={<AdminDashboardPage />} />
 
             {/* Public Jangalmahal Digital Academy Website */}
