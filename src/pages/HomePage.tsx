@@ -502,9 +502,8 @@ export function HomePage() {
               Learning Beyond the Classroom
             </h2>
             <p className="mt-3 text-[15px] sm:text-base text-[#52525B] leading-relaxed">
-              Dedicated editorial space for real classroom photographs, computer practice sessions,
-              AI projects, digital marketing exercises, and academy events. Authentic media will be
-              published here once supplied.
+              Explore visual highlights of our modern computer labs, AI productivity workflows,
+              digital marketing studios, and hands-on training environment in Jhargram.
             </p>
           </Reveal>
 

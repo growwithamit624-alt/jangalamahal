@@ -4,7 +4,6 @@ import { galleryCategories, galleryItems, type GalleryCategory } from '../data/g
 import { SafeImage } from '../components/SafeImage';
 import { PageHeroBanner } from '../components/PageHeroBanner';
 import { FinalEnquiryCta } from '../components/FinalEnquiryCta';
-import { Reveal } from '../components/MotionPrimitives';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 export function GalleryPage() {
@@ -66,17 +65,6 @@ export function GalleryPage() {
       {/* Filter Bar + Editorial Gallery Grid */}
       <section className="bg-white py-16 lg:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="mb-8 rounded-2xl bg-[#F5F6F8] border border-neutral-200 p-5">
-            <p className="text-sm text-[#52525B] leading-relaxed">
-              <strong className="text-[#111318]">Authenticity Policy:</strong> All slots below are
-              clearly marked media placeholders until official academy photographs and verified
-              student projects are uploaded in{' '}
-              <code className="text-xs bg-white px-1.5 py-0.5 rounded border border-neutral-200 text-[#111318]">
-                src/data/gallery.ts
-              </code>
-              .
-            </p>
-          </Reveal>
 
           {/* Interactive Category Filter Controls (Touch-Friendly >=44px) */}
           <div

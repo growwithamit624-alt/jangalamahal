@@ -133,13 +133,13 @@ export const coursesData: CourseItem[] = [
     fees: 'Shared upon admission enquiry at JDA',
     certificate: {
       title: 'Course Completion Certificate — Basic Computer Application',
-      imageUrl: '',
-      imageAlt: 'Basic Computer Application course completion certificate preview',
+      imageUrl: '/src/assets/images/jda_certificate_mockup_1797600512478.jpg',
+      imageAlt: 'Basic Computer Application illustrative course completion certificate preview',
       issuingAuthority: '',
       recognitionDetails: '',
       verificationInfo: '',
       publicSummary:
-        'Learners who complete the 6-month structured training and guided practical exercises receive course completion documentation from Jangalmahal Digital Academy. Official certificate preview and verified recognition details will be published here once finalized.',
+        'Learners who complete the 6-month structured training and guided practical exercises receive course completion documentation from Jangalmahal Digital Academy. Illustrative sample preview shown; verified certificate details are shared during admission counselling.',
     },
     careerFocus: {
       summary:
@@ -299,13 +299,13 @@ export const coursesData: CourseItem[] = [
     fees: 'Shared upon admission enquiry at JDA',
     certificate: {
       title: 'Course Completion Certificate — Advanced Computer & AI Office Productivity',
-      imageUrl: '',
-      imageAlt: 'Advanced Computer & AI Office Productivity course completion certificate preview',
+      imageUrl: '/src/assets/images/jda_certificate_mockup_1797600512478.jpg',
+      imageAlt: 'Advanced Computer & AI Office Productivity illustrative course completion certificate preview',
       issuingAuthority: '',
       recognitionDetails: '',
       verificationInfo: '',
       publicSummary:
-        'Learners who complete the 6-month structured productivity curriculum and applied lab assignments receive course completion documentation from Jangalmahal Digital Academy. Official certificate preview and verified recognition details will be published here once finalized.',
+        'Learners who complete the 6-month structured productivity curriculum and applied lab assignments receive course completion documentation from Jangalmahal Digital Academy. Illustrative sample preview shown; verified certificate details are shared during admission counselling.',
     },
     careerFocus: {
       summary:
@@ -466,13 +466,13 @@ export const coursesData: CourseItem[] = [
     fees: 'Shared upon admission enquiry at JDA',
     certificate: {
       title: 'Course Completion Certificate — AI & Digital Marketing Professional',
-      imageUrl: '',
-      imageAlt: 'AI & Digital Marketing Professional course completion certificate preview',
+      imageUrl: '/src/assets/images/jda_certificate_mockup_1797600512478.jpg',
+      imageAlt: 'AI & Digital Marketing Professional illustrative course completion certificate preview',
       issuingAuthority: '',
       recognitionDetails: '',
       verificationInfo: '',
       publicSummary:
-        'Learners who complete the structured curriculum and guided campaign planning exercises receive course completion documentation from Jangalmahal Digital Academy. Official certificate preview and verified recognition details will be published here once finalized.',
+        'Learners who complete the structured curriculum and guided campaign planning exercises receive course completion documentation from Jangalmahal Digital Academy. Illustrative sample preview shown; verified certificate details are shared during admission counselling.',
     },
     careerFocus: {
       summary:
@@ -617,13 +617,13 @@ export const coursesData: CourseItem[] = [
     fees: 'Shared upon admission enquiry at JDA',
     certificate: {
       title: 'Course Completion Certificate — Advanced AI, Digital Marketing & Technology',
-      imageUrl: '',
-      imageAlt: 'Advanced AI, Digital Marketing & Technology course completion certificate preview',
+      imageUrl: '/src/assets/images/jda_certificate_mockup_1797600512478.jpg',
+      imageAlt: 'Advanced AI, Digital Marketing & Technology illustrative course completion certificate preview',
       issuingAuthority: '',
       recognitionDetails: '',
       verificationInfo: '',
       publicSummary:
-        'Learners who complete the 12-month comprehensive program—including Months 1–10 technical modules and the Months 11–12 professional evaluation—receive course completion documentation from Jangalmahal Digital Academy. Official certificate preview and verified recognition details will be published here once finalized.',
+        'Learners who complete the 12-month comprehensive program—including Months 1–10 technical modules and the Months 11–12 professional evaluation—receive course completion documentation from Jangalmahal Digital Academy. Illustrative sample preview shown; verified certificate details are shared during admission counselling.',
     },
     careerFocus: {
       summary:
@@ -793,13 +793,13 @@ export const coursesData: CourseItem[] = [
     fees: 'Shared upon admission enquiry at JDA',
     certificate: {
       title: 'Course Completion Certificate — Advanced Generative AI',
-      imageUrl: '',
-      imageAlt: 'Advanced Generative AI course completion certificate preview',
+      imageUrl: '/src/assets/images/jda_certificate_mockup_1797600512478.jpg',
+      imageAlt: 'Advanced Generative AI illustrative course completion certificate preview',
       issuingAuthority: '',
       recognitionDetails: '',
       verificationInfo: '',
       publicSummary:
-        'Learners who complete the 6-month structured Generative AI program and final creative portfolio receive course completion documentation from Jangalmahal Digital Academy. Official certificate preview and verified recognition details will be published here once finalized.',
+        'Learners who complete the 6-month structured Generative AI program and final creative portfolio receive course completion documentation from Jangalmahal Digital Academy. Illustrative sample preview shown; verified certificate details are shared during admission counselling.',
     },
     careerFocus: {
       summary:
@@ -956,13 +956,13 @@ export const coursesData: CourseItem[] = [
     fees: 'To be announced at launch',
     certificate: {
       title: 'Agentic AI Program — Upcoming Certification Details',
-      imageUrl: '',
-      imageAlt: 'Agentic AI upcoming program certificate preview',
+      imageUrl: '/src/assets/images/jda_certificate_mockup_1797600512478.jpg',
+      imageAlt: 'Agentic AI upcoming program illustrative certificate preview',
       issuingAuthority: '',
       recognitionDetails: '',
       verificationInfo: '',
       publicSummary:
-        'Program structure, completion certification, and official launch details for Agentic AI will be published ahead of the first batch announcement.',
+        'Program structure, completion certification, and official launch details for Agentic AI will be published ahead of the first batch announcement. Illustrative sample certificate preview shown.',
     },
     learningMethod: [
       'Curriculum currently under development by Jangalmahal Digital Academy',
