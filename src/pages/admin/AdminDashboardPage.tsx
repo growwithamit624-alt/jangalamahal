@@ -22,6 +22,17 @@ import {
   type StaffMemberRecord,
   normalizeEnquiryDoc,
 } from '../../types/admin';
+import {
+  type EmiInstallmentRecord,
+  type PaymentAuditEntityType,
+  type PaymentAuditLogRecord,
+  type PaymentTransactionRecord,
+  type StudentEnrollmentRecord,
+  normalizeEnrollmentDoc,
+  normalizeInstallmentDoc,
+  normalizePaymentDoc,
+  resolveInstallmentStatus,
+} from '../../types/payments';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { DashboardOverview } from '../../components/admin/DashboardOverview';
@@ -32,6 +43,16 @@ import { CourseManagementView } from '../../components/admin/CourseManagementVie
 import { StaffManagementView } from '../../components/admin/StaffManagementView';
 import { ReportsAnalyticsView } from '../../components/admin/ReportsAnalyticsView';
 import { AdminSettingsView } from '../../components/admin/AdminSettingsView';
+import { PaymentOverviewView } from '../../components/admin/payments/PaymentOverviewView';
+import { StudentPaymentRecordsView } from '../../components/admin/payments/StudentPaymentRecordsView';
+import { EmiManagementView } from '../../components/admin/payments/EmiManagementView';
+import { DuePaymentsView } from '../../components/admin/payments/DuePaymentsView';
+import { PaymentHistoryView } from '../../components/admin/payments/PaymentHistoryView';
+import { PaymentReceiptsView } from '../../components/admin/payments/PaymentReceiptsView';
+import { EnrollmentFormModal } from '../../components/admin/payments/EnrollmentFormModal';
+import { RecordPaymentModal } from '../../components/admin/payments/RecordPaymentModal';
+import { StudentPaymentProfileDrawer } from '../../components/admin/payments/StudentPaymentProfileDrawer';
+import { PaymentReceiptModal } from '../../components/admin/payments/PaymentReceiptModal';
 
 export function AdminDashboardPage() {
   usePageMeta({
@@ -50,10 +71,31 @@ export function AdminDashboardPage() {
   const [adminsList, setAdminsList] = useState<AdminUserRecord[]>([]);
   const [activityLogs, setActivityLogs] = useState<ActivityLogRecord[]>([]);
 
+  // Payment Management Firestore state
+  const [enrollments, setEnrollments] = useState<StudentEnrollmentRecord[]>([]);
+  const [installments, setInstallments] = useState<EmiInstallmentRecord[]>([]);
+  const [payments, setPayments] = useState<PaymentTransactionRecord[]>([]);
+  const [paymentAuditLogs, setPaymentAuditLogs] = useState<PaymentAuditLogRecord[]>([]);
+
   const [loadingData, setLoadingData] = useState(true);
   const [listenerError, setListenerError] = useState<string | null>(null);
   const [selectedEnquiryId, setSelectedEnquiryId] = useState<string | null>(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
+
+  // Payment Management modals & drawers
+  const [enrollmentModalOpen, setEnrollmentModalOpen] = useState(false);
+  const [enrollmentPrefillEnquiry, setEnrollmentPrefillEnquiry] = useState<EnquiryRecord | null>(
+    null
+  );
+  const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
+  const [paymentPrefillStudentId, setPaymentPrefillStudentId] = useState<string | null>(null);
+  const [paymentPrefillInstId, setPaymentPrefillInstId] = useState<string | null>(null);
+  const [selectedStudentDocId, setSelectedStudentDocId] = useState<string | null>(null);
+  const [receiptModalPayment, setReceiptModalPayment] = useState<PaymentTransactionRecord | null>(
+    null
+  );
+  const [receiptAutoPrint, setReceiptAutoPrint] = useState(false);
+  const [historyInitialSearch, setHistoryInitialSearch] = useState('');
 
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -186,11 +228,79 @@ export function AdminDashboardPage() {
       );
     }
 
+    const unsubEnrollments = onSnapshot(
+      query(collection(db, 'student_enrollments'), orderBy('createdAt', 'desc'), limit(300)),
+      (snap) => {
+        setEnrollments(
+          snap.docs.map((d) => normalizeEnrollmentDoc(d.id, d.data() as Record<string, unknown>))
+        );
+      },
+      () => {
+        // Non-blocking fallback
+      }
+    );
+
+    const unsubInstallments = onSnapshot(
+      query(collection(db, 'emi_installments'), orderBy('dueDate', 'asc'), limit(1000)),
+      (snap) => {
+        setInstallments(
+          snap.docs.map((d) => normalizeInstallmentDoc(d.id, d.data() as Record<string, unknown>))
+        );
+      },
+      () => {
+        // Non-blocking fallback
+      }
+    );
+
+    const unsubPayments = onSnapshot(
+      query(collection(db, 'payments'), orderBy('createdAt', 'desc'), limit(500)),
+      (snap) => {
+        setPayments(
+          snap.docs.map((d) => normalizePaymentDoc(d.id, d.data() as Record<string, unknown>))
+        );
+      },
+      () => {
+        // Non-blocking fallback
+      }
+    );
+
+    const unsubPaymentLogs = onSnapshot(
+      query(collection(db, 'payment_audit_logs'), orderBy('createdAt', 'desc'), limit(200)),
+      (snap) => {
+        const next: PaymentAuditLogRecord[] = snap.docs.map((d) => {
+          const data = d.data();
+          const et = String(data.entityType ?? 'payment');
+          const entityType: PaymentAuditEntityType =
+            et === 'enrollment' || et === 'installment' ? et : 'payment';
+          return {
+            id: d.id,
+            entityType,
+            entityId: String(data.entityId ?? ''),
+            studentDocId: String(data.studentDocId ?? ''),
+            studentName: String(data.studentName ?? ''),
+            action: String(data.action ?? ''),
+            details: String(data.details ?? ''),
+            actorUid: String(data.actorUid ?? ''),
+            actorEmail: String(data.actorEmail ?? ''),
+            createdAt: (data.createdAt as Timestamp | null) ?? null,
+          };
+        });
+        setPaymentAuditLogs(next);
+      },
+      () => {
+        // Non-blocking fallback
+      }
+    );
+
     return () => {
       unsubEnquiries();
       unsubCourses();
       unsubStaff();
       unsubLogs();
+      unsubEnrollments();
+      unsubInstallments();
+      unsubPayments();
+      unsubPaymentLogs();
       if (unsubAdmins) unsubAdmins();
     };
   }, [user, isAuthorizedAdmin, isBootstrapOwner]);
@@ -212,8 +322,15 @@ export function AdminDashboardPage() {
       }
       if (e.status === 'Admission Confirmed') admissions += 1;
     }
-    return { newEnquiries, followUps, admissions };
-  }, [enquiries]);
+    let duePayments = 0;
+    let overduePayments = 0;
+    for (const inst of installments) {
+      const live = resolveInstallmentStatus(inst);
+      if (live === 'OVERDUE') overduePayments += 1;
+      if (live !== 'PAID') duePayments += 1;
+    }
+    return { newEnquiries, followUps, admissions, duePayments, overduePayments };
+  }, [enquiries, installments]);
 
   const mergedCourseOptions = useMemo(() => {
     const set = new Set<string>(courseInterestOptions);
@@ -226,6 +343,30 @@ export function AdminDashboardPage() {
   const selectedEnquiry = useMemo(
     () => enquiries.find((e) => e.id === selectedEnquiryId) || null,
     [enquiries, selectedEnquiryId]
+  );
+
+  const selectedStudentEnrollment = useMemo(
+    () => enrollments.find((s) => s.id === selectedStudentDocId) || null,
+    [enrollments, selectedStudentDocId]
+  );
+
+  const openRecordPayment = useCallback((studentDocId?: string, installmentId?: string) => {
+    setPaymentPrefillStudentId(studentDocId || null);
+    setPaymentPrefillInstId(installmentId || null);
+    setRecordPaymentOpen(true);
+  }, []);
+
+  const openEnrollmentModal = useCallback((enquiry?: EnquiryRecord | null) => {
+    setEnrollmentPrefillEnquiry(enquiry || null);
+    setEnrollmentModalOpen(true);
+  }, []);
+
+  const openReceiptModal = useCallback(
+    (payment: PaymentTransactionRecord, autoPrint = false) => {
+      setReceiptAutoPrint(autoPrint);
+      setReceiptModalPayment(payment);
+    },
+    []
   );
 
   // Route Guard: Block until Auth + Role verification completes
@@ -255,6 +396,7 @@ export function AdminDashboardPage() {
         void logout();
       }}
       onOpenNewEnquiry={() => setAddModalOpen(true)}
+      onOpenRecordPayment={() => openRecordPayment()}
       adminEmail={actor.email}
       isBootstrapOwner={isBootstrapOwner}
       counts={counts}
@@ -355,6 +497,71 @@ export function AdminDashboardPage() {
             />
           )}
 
+          {activeSection === 'payment-overview' && (
+            <PaymentOverviewView
+              enrollments={enrollments}
+              installments={installments}
+              payments={payments}
+              onRecordPayment={() => openRecordPayment()}
+              onAddStudent={() => openEnrollmentModal(null)}
+              onViewReceipt={(pay) => openReceiptModal(pay, false)}
+              onNavigate={setActiveSection}
+            />
+          )}
+
+          {activeSection === 'payment-students' && (
+            <StudentPaymentRecordsView
+              enrollments={enrollments}
+              installments={installments}
+              onAddStudent={() => openEnrollmentModal(null)}
+              onSelectStudent={(student) => setSelectedStudentDocId(student.id)}
+              onRecordPayment={(studentDocId) => openRecordPayment(studentDocId)}
+            />
+          )}
+
+          {activeSection === 'payment-emi' && (
+            <EmiManagementView
+              installments={installments}
+              actor={actor}
+              onRecordEmiPayment={(studentDocId, instId) => openRecordPayment(studentDocId, instId)}
+              onFeedback={showFeedback}
+            />
+          )}
+
+          {activeSection === 'payment-dues' && (
+            <DuePaymentsView
+              enrollments={enrollments}
+              installments={installments}
+              payments={payments}
+              onViewStudent={(student) => setSelectedStudentDocId(student.id)}
+              onViewHistory={(studentQuery) => {
+                setHistoryInitialSearch(studentQuery);
+                setActiveSection('payment-history');
+              }}
+              onRecordPayment={(studentDocId, instId) => openRecordPayment(studentDocId, instId)}
+              onPrintReceipt={(pay) => openReceiptModal(pay, true)}
+            />
+          )}
+
+          {activeSection === 'payment-history' && (
+            <PaymentHistoryView
+              payments={payments}
+              enrollments={enrollments}
+              installments={installments}
+              initialSearch={historyInitialSearch}
+              actor={actor}
+              onViewReceipt={(pay) => openReceiptModal(pay, false)}
+              onFeedback={showFeedback}
+            />
+          )}
+
+          {activeSection === 'payment-receipts' && (
+            <PaymentReceiptsView
+              payments={payments}
+              onViewReceipt={(pay, autoPrint) => openReceiptModal(pay, Boolean(autoPrint))}
+            />
+          )}
+
           {activeSection === 'courses' && (
             <CourseManagementView
               courses={courses}
@@ -394,9 +601,15 @@ export function AdminDashboardPage() {
         staffList={staffList}
         courseOptions={mergedCourseOptions}
         activityLogs={activityLogs}
+        enrollments={enrollments}
+        installments={installments}
+        payments={payments}
         actor={actor}
         onClose={() => setSelectedEnquiryId(null)}
         onFeedback={showFeedback}
+        onOpenEnrollmentFromEnquiry={(enq) => openEnrollmentModal(enq)}
+        onRecordPaymentForStudent={(studentDocId, instId) => openRecordPayment(studentDocId, instId)}
+        onViewReceipt={(pay) => openReceiptModal(pay, false)}
       />
 
       {/* Add Manual Enquiry Modal */}
@@ -407,6 +620,76 @@ export function AdminDashboardPage() {
         staffList={staffList}
         actor={actor}
         onSuccess={(msg) => showFeedback(msg, 'success')}
+      />
+
+      {/* Create Student Payment Profile / Enrollment Modal */}
+      <EnrollmentFormModal
+        open={enrollmentModalOpen}
+        onClose={() => {
+          setEnrollmentModalOpen(false);
+          setEnrollmentPrefillEnquiry(null);
+        }}
+        existingEnrollments={enrollments}
+        existingPayments={payments}
+        courseOptions={mergedCourseOptions}
+        prefillEnquiry={enrollmentPrefillEnquiry}
+        actor={actor}
+        onCreated={({ studentId, createdReceipts }) => {
+          setEnrollmentModalOpen(false);
+          setEnrollmentPrefillEnquiry(null);
+          showFeedback(`Created payment profile (${studentId}).`, 'success');
+          if (createdReceipts.length > 0) {
+            openReceiptModal(createdReceipts[createdReceipts.length - 1], false);
+          }
+        }}
+        onError={(msg) => showFeedback(msg, 'error')}
+      />
+
+      {/* Record New Payment Modal */}
+      <RecordPaymentModal
+        open={recordPaymentOpen}
+        onClose={() => {
+          setRecordPaymentOpen(false);
+          setPaymentPrefillStudentId(null);
+          setPaymentPrefillInstId(null);
+        }}
+        enrollments={enrollments}
+        installments={installments}
+        payments={payments}
+        prefillStudentDocId={paymentPrefillStudentId}
+        prefillInstallmentId={paymentPrefillInstId}
+        actor={actor}
+        onSuccess={(receipt) => {
+          setRecordPaymentOpen(false);
+          setPaymentPrefillStudentId(null);
+          setPaymentPrefillInstId(null);
+          showFeedback(`Payment recorded · Receipt ${receipt.receiptNumber}`, 'success');
+          openReceiptModal(receipt, false);
+        }}
+        onError={(msg) => showFeedback(msg, 'error')}
+      />
+
+      {/* Student Payment Profile Drawer */}
+      <StudentPaymentProfileDrawer
+        student={selectedStudentEnrollment}
+        installments={installments}
+        payments={payments}
+        auditLogs={paymentAuditLogs}
+        actor={actor}
+        onClose={() => setSelectedStudentDocId(null)}
+        onRecordPayment={(studentDocId, instId) => openRecordPayment(studentDocId, instId)}
+        onViewReceipt={(pay) => openReceiptModal(pay, false)}
+        onFeedback={showFeedback}
+      />
+
+      {/* Official Printable A4 Payment Receipt Modal */}
+      <PaymentReceiptModal
+        payment={receiptModalPayment}
+        autoPrint={receiptAutoPrint}
+        onClose={() => {
+          setReceiptModalPayment(null);
+          setReceiptAutoPrint(false);
+        }}
       />
     </AdminLayout>
   );

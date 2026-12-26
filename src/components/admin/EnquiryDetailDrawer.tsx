@@ -6,14 +6,17 @@ import {
   Clock,
   Edit3,
   History,
+  IndianRupee,
   Loader2,
   Mail,
   MapPin,
   MessageCircle,
   Phone,
+  Printer,
   Save,
   Trash2,
   UserCheck,
+  UserPlus,
   X,
 } from 'lucide-react';
 import {
@@ -35,26 +38,49 @@ import {
   updateEnquiryRecord,
 } from '../../lib/adminFirestore';
 
+import {
+  type EmiInstallmentRecord,
+  INSTALLMENT_STATUS_STYLES,
+  PAYMENT_STATUS_STYLES,
+  type PaymentTransactionRecord,
+  type StudentEnrollmentRecord,
+  formatINR,
+  formatShortDate,
+  resolveInstallmentStatus,
+} from '../../types/payments';
+
 interface EnquiryDetailDrawerProps {
   enquiry: EnquiryRecord | null;
   staffList: StaffMemberRecord[];
   courseOptions: string[];
   activityLogs: ActivityLogRecord[];
+  enrollments?: StudentEnrollmentRecord[];
+  installments?: EmiInstallmentRecord[];
+  payments?: PaymentTransactionRecord[];
   actor: ActorIdentity;
   onClose: () => void;
   onFeedback: (msg: string, type?: 'success' | 'error') => void;
+  onOpenEnrollmentFromEnquiry?: (enquiry: EnquiryRecord) => void;
+  onRecordPaymentForStudent?: (studentDocId: string, installmentId?: string) => void;
+  onViewReceipt?: (payment: PaymentTransactionRecord) => void;
 }
 
-type DrawerTab = 'manage' | 'edit' | 'history';
+type DrawerTab = 'manage' | 'edit' | 'history' | 'payment';
 
 export function EnquiryDetailDrawer({
   enquiry,
   staffList,
   courseOptions,
   activityLogs,
+  enrollments = [],
+  installments = [],
+  payments = [],
   actor,
   onClose,
   onFeedback,
+  onOpenEnrollmentFromEnquiry,
+  onRecordPaymentForStudent,
+  onViewReceipt,
 }: EnquiryDetailDrawerProps) {
   const [activeTab, setActiveTab] = useState<DrawerTab>('manage');
   const [status, setStatus] = useState<EnquiryStatus>('New Enquiry');
@@ -111,6 +137,27 @@ export function EnquiryDetailDrawer({
     enquiry.courseInterested
   );
   const enquiryLogs = activityLogs.filter((l) => l.enquiryId === enquiry.id);
+  const normalizedEnquiryMobile = enquiry.mobileNumber.replace(/\D/g, '');
+  const linkedEnrollment =
+    enrollments.find(
+      (enr) =>
+        (enr.enquiryId && enr.enquiryId === enquiry.id) ||
+        (normalizedEnquiryMobile.length >= 10 &&
+          enr.mobileNumber.replace(/\D/g, '') === normalizedEnquiryMobile)
+    ) || null;
+  const linkedInstallments = linkedEnrollment
+    ? installments
+        .filter((i) => i.studentDocId === linkedEnrollment.id)
+        .sort((a, b) => a.installmentNumber - b.installmentNumber)
+    : [];
+  const linkedPayments = linkedEnrollment
+    ? payments
+        .filter((p) => p.studentDocId === linkedEnrollment.id)
+        .sort((a, b) => (b.paymentDate || '').localeCompare(a.paymentDate || ''))
+    : [];
+  const nextDueInstallment = linkedInstallments.find(
+    (i) => resolveInstallmentStatus(i) !== 'PAID'
+  );
 
   const handleSaveManagement = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -288,11 +335,11 @@ export function EnquiryDetailDrawer({
         </div>
 
         {/* Tabs */}
-        <div className="px-6 border-b border-neutral-200 flex items-center gap-6 bg-white">
+        <div className="px-6 border-b border-neutral-200 flex items-center gap-5 bg-white overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('manage')}
-            className={`py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+            className={`py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'manage'
                 ? 'border-[#FF8A00] text-[#111318]'
                 : 'border-transparent text-[#52525B] hover:text-[#111318]'
@@ -302,8 +349,20 @@ export function EnquiryDetailDrawer({
           </button>
           <button
             type="button"
+            onClick={() => setActiveTab('payment')}
+            className={`py-3 text-xs font-semibold border-b-2 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              activeTab === 'payment'
+                ? 'border-[#FF8A00] text-[#111318]'
+                : 'border-transparent text-[#52525B] hover:text-[#111318]'
+            }`}
+          >
+            <IndianRupee className="w-3.5 h-3.5" aria-hidden="true" />
+            PAYMENT DETAILS
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab('edit')}
-            className={`py-3 text-xs font-semibold border-b-2 transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+            className={`py-3 text-xs font-semibold border-b-2 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'edit'
                 ? 'border-[#FF8A00] text-[#111318]'
                 : 'border-transparent text-[#52525B] hover:text-[#111318]'
@@ -315,7 +374,7 @@ export function EnquiryDetailDrawer({
           <button
             type="button"
             onClick={() => setActiveTab('history')}
-            className={`py-3 text-xs font-semibold border-b-2 transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+            className={`py-3 text-xs font-semibold border-b-2 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'history'
                 ? 'border-[#FF8A00] text-[#111318]'
                 : 'border-transparent text-[#52525B] hover:text-[#111318]'
@@ -700,6 +759,241 @@ export function EnquiryDetailDrawer({
                 </button>
               </div>
             </form>
+          )}
+
+          {activeTab === 'payment' && (
+            <div className="space-y-5">
+              {!linkedEnrollment ? (
+                <div className="rounded-2xl bg-[#F4F5F7] border border-neutral-200 p-6 text-center space-y-3">
+                  <div className="w-11 h-11 rounded-2xl bg-[#111318] text-[#FF8A00] flex items-center justify-center mx-auto">
+                    <IndianRupee className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-[#111318]">
+                      No Payment Profile Created Yet
+                    </p>
+                    <p className="text-xs text-[#52525B] mt-1 max-w-sm mx-auto leading-relaxed">
+                      Enroll <strong>{enquiry.studentName}</strong> in a course to generate an
+                      automatic Student ID, fee breakdown, EMI schedule, and printable receipts.
+                    </p>
+                  </div>
+                  {onOpenEnrollmentFromEnquiry && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenEnrollmentFromEnquiry(enquiry)}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#08090C] bg-[#FF8A00] hover:bg-[#FFA02E] rounded-xl transition-colors cursor-pointer"
+                    >
+                      <UserPlus className="w-4 h-4" aria-hidden="true" />
+                      Create Payment Profile
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {/* Student Enrollment Header */}
+                  <div className="rounded-2xl bg-[#111318] text-white p-4 space-y-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#FF8A00]">
+                          Student ID: {linkedEnrollment.studentId}
+                        </p>
+                        <p className="text-sm font-bold mt-0.5">{linkedEnrollment.courseName}</p>
+                        <p className="text-[11px] text-[#A1A1AA]">
+                          Duration: {linkedEnrollment.courseDuration || 'Not set'} · Enrolled{' '}
+                          {formatShortDate(linkedEnrollment.enrollmentDate)}
+                        </p>
+                      </div>
+                      {onRecordPaymentForStudent && linkedEnrollment.remainingDue > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onRecordPaymentForStudent(linkedEnrollment.id, nextDueInstallment?.id)
+                          }
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#08090C] bg-[#FF8A00] hover:bg-[#FFA02E] rounded-lg transition-colors cursor-pointer"
+                        >
+                          <IndianRupee className="w-3.5 h-3.5" aria-hidden="true" />
+                          Record Payment
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/10">
+                      <div className="rounded-xl bg-white/[0.06] p-2.5">
+                        <p className="text-[10px] text-[#A1A1AA]">Total Fee</p>
+                        <p className="text-sm font-bold text-white tabular-nums mt-0.5">
+                          {formatINR(linkedEnrollment.totalCourseFee)}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-emerald-500/15 p-2.5">
+                        <p className="text-[10px] text-emerald-200">Paid</p>
+                        <p className="text-sm font-bold text-emerald-300 tabular-nums mt-0.5">
+                          {formatINR(linkedEnrollment.totalPaid)}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-rose-500/15 p-2.5">
+                        <p className="text-[10px] text-rose-200">Remaining Due</p>
+                        <p className="text-sm font-bold text-rose-300 tabular-nums mt-0.5">
+                          {formatINR(linkedEnrollment.remainingDue)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#B4B6BE]">
+                      <span>
+                        EMI Plan: {linkedEnrollment.emiCount} ×{' '}
+                        {formatINR(linkedEnrollment.monthlyEmiAmount)}
+                      </span>
+                      <span>
+                        Next Due:{' '}
+                        <strong className="text-white">
+                          {nextDueInstallment
+                            ? formatShortDate(nextDueInstallment.dueDate)
+                            : 'All Paid'}
+                        </strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* EMI Schedule */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#111318]">
+                        EMI Schedule ({linkedInstallments.length})
+                      </h3>
+                    </div>
+                    {linkedInstallments.length === 0 ? (
+                      <p className="text-xs text-[#52525B] bg-[#F4F5F7] rounded-xl p-3">
+                        No EMI installments configured for this student.
+                      </p>
+                    ) : (
+                      <div className="border border-neutral-200 rounded-xl overflow-hidden">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-[#F4F5F7] text-[#52525B]">
+                            <tr>
+                              <th className="px-3 py-2 font-semibold">#</th>
+                              <th className="px-3 py-2 font-semibold">Due Date</th>
+                              <th className="px-3 py-2 font-semibold">Amount</th>
+                              <th className="px-3 py-2 font-semibold">Status</th>
+                              <th className="px-3 py-2 font-semibold text-right">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-neutral-200">
+                            {linkedInstallments.map((inst) => {
+                              const liveStatus = resolveInstallmentStatus(inst);
+                              const st = INSTALLMENT_STATUS_STYLES[liveStatus];
+                              return (
+                                <tr key={inst.id} className="bg-white">
+                                  <td className="px-3 py-2 font-semibold text-[#111318] tabular-nums">
+                                    EMI {inst.installmentNumber}
+                                  </td>
+                                  <td className="px-3 py-2 text-[#52525B] tabular-nums">
+                                    {formatShortDate(inst.dueDate)}
+                                  </td>
+                                  <td className="px-3 py-2 font-semibold text-[#111318] tabular-nums">
+                                    {formatINR(inst.amount)}
+                                    {inst.paidAmount > 0 && inst.paidAmount < inst.amount && (
+                                      <span className="block text-[10px] text-amber-700 font-medium">
+                                        Paid {formatINR(inst.paidAmount)}
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="px-3 py-2">
+                                    <span
+                                      className={`inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded-md border ${st.bg} ${st.text} ${st.border}`}
+                                    >
+                                      {liveStatus}
+                                    </span>
+                                  </td>
+                                  <td className="px-3 py-2 text-right">
+                                    {liveStatus !== 'PAID' && onRecordPaymentForStudent ? (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          onRecordPaymentForStudent(linkedEnrollment.id, inst.id)
+                                        }
+                                        className="text-[11px] font-semibold text-[#C96B00] hover:text-[#111318] cursor-pointer"
+                                      >
+                                        Pay
+                                      </button>
+                                    ) : (
+                                      <span className="text-[11px] text-[#71717A]">
+                                        {inst.paymentDate
+                                          ? formatShortDate(inst.paymentDate)
+                                          : '—'}
+                                      </span>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Payment History */}
+                  <div className="space-y-2.5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#111318]">
+                      Payment History ({linkedPayments.length})
+                    </h3>
+                    {linkedPayments.length === 0 ? (
+                      <p className="text-xs text-[#52525B] bg-[#F4F5F7] rounded-xl p-3">
+                        No payment transactions recorded yet.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {linkedPayments.map((pay) => {
+                          const pst = PAYMENT_STATUS_STYLES[pay.paymentStatus];
+                          return (
+                            <div
+                              key={pay.id}
+                              className="rounded-xl border border-neutral-200 bg-[#F9FAFB] p-3 flex items-center justify-between gap-3"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-xs font-bold text-[#111318] font-mono">
+                                    {pay.receiptNumber}
+                                  </span>
+                                  <span
+                                    className={`inline-flex px-1.5 py-0.5 text-[10px] font-bold rounded border ${pst.bg} ${pst.text} ${pst.border}`}
+                                  >
+                                    {pay.paymentStatus}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-[#52525B] mt-0.5">
+                                  {pay.paymentType}
+                                  {pay.installmentNumber > 0
+                                    ? ` #${pay.installmentNumber}`
+                                    : ''}{' '}
+                                  · {pay.paymentMethod} · {formatShortDate(pay.paymentDate)}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2.5 shrink-0">
+                                <span className="text-sm font-bold text-[#111318] tabular-nums">
+                                  {formatINR(pay.amount)}
+                                </span>
+                                {onViewReceipt && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onViewReceipt(pay)}
+                                    title="View / Print Receipt"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-[#111318] bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg cursor-pointer"
+                                  >
+                                    <Printer className="w-3 h-3 text-[#FF8A00]" />
+                                    Receipt
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
           )}
 
           {activeTab === 'history' && (

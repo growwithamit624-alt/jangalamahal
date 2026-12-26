@@ -421,8 +421,8 @@ export function ContactPage() {
                       <Bell className="w-4 h-4 text-[#FF8A00]" aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#FF8A00]">
-                        Coming Soon — Launch Notification
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-400">
+                        ADMISSION GOING ON — Course Enquiry
                       </p>
                       <p className="mt-1 text-xs text-[#A1A1AA] leading-relaxed">
                         <strong className="text-white">{activeNotifyCourseName}</strong> is planned

@@ -7,6 +7,7 @@
 
 export type CourseIconName = 'monitor' | 'cpu' | 'megaphone' | 'layers' | 'sparkles' | 'bot';
 export type CourseStatus = 'available' | 'coming_soon';
+export const ADMISSION_STATUS_LABEL = 'ADMISSION GOING ON';
 
 export type CareerAreaIcon =
   | 'briefcase'
@@ -116,7 +117,7 @@ export const coursesData: CourseItem[] = [
     title: 'Basic Computer Application',
     shortTitle: 'Basic Computer',
     categoryLabel: 'Foundation Program',
-    status: 'coming_soon',
+    status: 'available',
     icon: 'monitor',
     shortDescription:
       'A structured foundation program designed to help beginners build comfort, accuracy, and confidence in everyday computer operation and digital literacy.',
@@ -282,7 +283,7 @@ export const coursesData: CourseItem[] = [
     title: 'Advanced Computer & AI Office Productivity',
     shortTitle: 'Computer & AI Productivity',
     categoryLabel: 'Modern Productivity',
-    status: 'coming_soon',
+    status: 'available',
     icon: 'cpu',
     shortDescription:
       'Combines strong intermediate-to-advanced computer skills with modern Artificial Intelligence tools for smarter office workflows, study, and documentation.',
@@ -940,7 +941,7 @@ export const coursesData: CourseItem[] = [
     title: 'Agentic AI',
     shortTitle: 'Agentic AI',
     categoryLabel: 'Future Launch Program',
-    status: 'coming_soon',
+    status: 'available',
     icon: 'bot',
     hasAiVisualAccent: true,
     shortDescription:

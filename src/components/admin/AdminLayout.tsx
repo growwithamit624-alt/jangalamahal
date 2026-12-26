@@ -5,15 +5,21 @@ import {
   BookOpen,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
+  Clock,
   ExternalLink,
+  History,
   Inbox,
+  IndianRupee,
   LayoutDashboard,
   ListChecks,
   LogOut,
   Menu,
   Plus,
+  Receipt,
   Settings,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import type { AdminSectionId } from '../../types/admin';
@@ -24,12 +30,15 @@ interface AdminLayoutProps {
   onSelectSection: (section: AdminSectionId) => void;
   onLogout: () => void;
   onOpenNewEnquiry: () => void;
+  onOpenRecordPayment?: () => void;
   adminEmail: string;
   isBootstrapOwner: boolean;
   counts: {
     newEnquiries: number;
     followUps: number;
     admissions: number;
+    duePayments?: number;
+    overduePayments?: number;
   };
   children: React.ReactNode;
 }
@@ -62,6 +71,30 @@ const SECTION_META: Record<AdminSectionId, { title: string; subtitle: string }> 
     title: 'Confirmed Admissions',
     subtitle: 'Students whose admissions have been confirmed across JDA programs.',
   },
+  'payment-overview': {
+    title: 'Payment Overview',
+    subtitle: 'Live financial summary, collections, dues, monthly trends, and recent receipts.',
+  },
+  'payment-students': {
+    title: 'Student Payment Records',
+    subtitle: 'Create and manage enrolled student fee profiles, plans, and balances.',
+  },
+  'payment-emi': {
+    title: 'EMI Management',
+    subtitle: 'Track automatic installment schedules, adjust due dates, and record partial payments.',
+  },
+  'payment-dues': {
+    title: 'Due Payments',
+    subtitle: 'Monitor upcoming, overdue, and partially paid installments across all courses.',
+  },
+  'payment-history': {
+    title: 'Payment History',
+    subtitle: 'Immutable ledger of recorded student payments with audited reversals.',
+  },
+  'payment-receipts': {
+    title: 'Payment Receipts',
+    subtitle: 'View and reprint official A4 payment receipts without creating duplicate entries.',
+  },
   courses: {
     title: 'Course Management',
     subtitle: 'Manage active, upcoming, and archived program records for enquiry tracking.',
@@ -80,17 +113,29 @@ const SECTION_META: Record<AdminSectionId, { title: string; subtitle: string }> 
   },
 };
 
+const PAYMENT_SECTION_IDS: ReadonlySet<AdminSectionId> = new Set([
+  'payment-overview',
+  'payment-students',
+  'payment-emi',
+  'payment-dues',
+  'payment-history',
+  'payment-receipts',
+]);
+
 export function AdminLayout({
   activeSection,
   onSelectSection,
   onLogout,
   onOpenNewEnquiry,
+  onOpenRecordPayment,
   adminEmail,
   isBootstrapOwner,
   counts,
   children,
 }: AdminLayoutProps) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const isPaymentActive = PAYMENT_SECTION_IDS.has(activeSection);
+  const [paymentMenuOpen, setPaymentMenuOpen] = useState<boolean>(true);
 
   const navItems: NavItemConfig[] = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -113,6 +158,28 @@ export function AdminLayout({
       icon: CheckCircle2,
       badge: counts.admissions > 0 ? counts.admissions : undefined,
     },
+  ];
+
+  const paymentNavItems: NavItemConfig[] = [
+    { id: 'payment-overview', label: 'Payment Overview', icon: IndianRupee },
+    { id: 'payment-students', label: 'Student Payment Records', icon: Users },
+    { id: 'payment-emi', label: 'EMI Management', icon: CalendarClock },
+    {
+      id: 'payment-dues',
+      label: 'Due Payments',
+      icon: Clock,
+      badge:
+        counts.overduePayments && counts.overduePayments > 0
+          ? counts.overduePayments
+          : counts.duePayments && counts.duePayments > 0
+            ? counts.duePayments
+            : undefined,
+    },
+    { id: 'payment-history', label: 'Payment History', icon: History },
+    { id: 'payment-receipts', label: 'Payment Receipts', icon: Receipt },
+  ];
+
+  const secondaryNavItems: NavItemConfig[] = [
     { id: 'courses', label: 'Course Management', icon: BookOpen },
     { id: 'staff', label: 'Staff Management', icon: Users },
     { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
@@ -153,7 +220,7 @@ export function AdminLayout({
         </button>
       </div>
 
-      {/* Sidebar Nav Links (Items 1-9) */}
+      {/* Sidebar Nav Links */}
       <nav aria-label="Admin sidebar navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -190,6 +257,105 @@ export function AdminLayout({
             </button>
           );
         })}
+
+        {/* Collapsible PAYMENT MANAGEMENT Group */}
+        <div className="pt-3 mt-3 border-t border-white/10">
+          <button
+            type="button"
+            onClick={() => setPaymentMenuOpen((prev) => !prev)}
+            aria-expanded={paymentMenuOpen}
+            className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[11px] font-bold uppercase tracking-[0.12em] transition-colors cursor-pointer ${
+              isPaymentActive
+                ? 'text-[#FF8A00] bg-white/[0.06]'
+                : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04]'
+            }`}
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Wallet className="w-4 h-4 shrink-0 text-[#FF8A00]" aria-hidden={true} />
+              <span className="truncate">Payment Management</span>
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 shrink-0 transition-transform ${
+                paymentMenuOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden={true}
+            />
+          </button>
+
+          {paymentMenuOpen && (
+            <div className="mt-1 space-y-0.5 pl-2">
+              {paymentNavItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeSection === item.id;
+                const isOverdueBadge =
+                  item.id === 'payment-dues' &&
+                  Boolean(counts.overduePayments && counts.overduePayments > 0);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSelect(item.id)}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-[#FF8A00] text-[#08090C] font-semibold shadow-[0_6px_18px_rgba(255,138,0,0.22)]'
+                        : 'text-[#B4B6BE] hover:text-white hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          isActive ? 'text-[#08090C]' : 'text-[#FF8A00]'
+                        }`}
+                        aria-hidden={true}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.badge !== undefined && (
+                      <span
+                        className={`px-1.5 py-0.5 text-[10px] font-bold rounded-md tabular-nums ${
+                          isActive
+                            ? 'bg-[#08090C]/15 text-[#08090C]'
+                            : isOverdueBadge
+                              ? 'bg-rose-500/90 text-white'
+                              : 'bg-white/10 text-white'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="pt-3 mt-3 border-t border-white/10 space-y-1">
+          {secondaryNavItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelect(item.id)}
+                className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-[#FF8A00] text-[#08090C] font-semibold shadow-[0_6px_18px_rgba(255,138,0,0.22)]'
+                    : 'text-[#B4B6BE] hover:text-white hover:bg-white/[0.06]'
+                }`}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#08090C]' : 'text-[#FF8A00]'}`}
+                    aria-hidden={true}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       {/* Sidebar Footer: Account Info & Item 10 Logout */}
@@ -261,14 +427,25 @@ export function AdminLayout({
             </div>
 
             <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={onOpenNewEnquiry}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#08090C] bg-[#FF8A00] hover:bg-[#FFA02E] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Plus className="w-4 h-4" aria-hidden="true" />
-                <span>Add Enquiry</span>
-              </button>
+              {isPaymentActive && onOpenRecordPayment ? (
+                <button
+                  type="button"
+                  onClick={onOpenRecordPayment}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#08090C] bg-[#FF8A00] hover:bg-[#FFA02E] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>RECORD NEW PAYMENT</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onOpenNewEnquiry}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#08090C] bg-[#FF8A00] hover:bg-[#FFA02E] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>Add Enquiry</span>
+                </button>
+              )}
 
               <Link
                 to="/"

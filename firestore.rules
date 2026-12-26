@@ -320,5 +320,240 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update, delete: if false;
     }
+
+    // Payment Management Hardened Validators
+    function isValidStudentEnrollment(data) {
+      return data.keys().hasAll([
+          'studentId', 'enquiryId', 'studentName', 'mobileNumber', 'whatsappNumber',
+          'email', 'courseName', 'courseDuration', 'enrollmentDate',
+          'totalCourseFee', 'registrationFee', 'advanceEmiAmount', 'advanceEmiCountsAsFirst',
+          'totalPayable', 'emiCount', 'monthlyEmiAmount', 'firstEmiDate', 'monthlyDueDay',
+          'totalPaid', 'registrationPaid', 'remainingDue', 'lastPaymentDate',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentId', 'enquiryId', 'studentName', 'mobileNumber', 'whatsappNumber',
+          'email', 'courseName', 'courseDuration', 'enrollmentDate',
+          'totalCourseFee', 'registrationFee', 'advanceEmiAmount', 'advanceEmiCountsAsFirst',
+          'totalPayable', 'emiCount', 'monthlyEmiAmount', 'firstEmiDate', 'monthlyDueDay',
+          'totalPaid', 'registrationPaid', 'remainingDue', 'lastPaymentDate',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.studentId is string && data.studentId.size() >= 3 && data.studentId.size() <= 40
+        && data.enquiryId is string && data.enquiryId.size() <= 128
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100
+        && data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 15
+        && data.mobileNumber.matches('^[0-9+\\-\\s]{10,15}$')
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 15
+        && data.whatsappNumber.matches('^$|^[0-9+\\-\\s]{10,15}$')
+        && data.email is string && data.email.size() <= 150
+        && data.email.matches('^$|^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$')
+        && data.courseName is string && data.courseName.size() >= 2 && data.courseName.size() <= 120
+        && data.courseDuration is string && data.courseDuration.size() >= 1 && data.courseDuration.size() <= 60
+        && data.enrollmentDate is string && data.enrollmentDate.size() >= 8 && data.enrollmentDate.size() <= 20
+        && data.totalCourseFee is number && data.totalCourseFee >= 0 && data.totalCourseFee <= 10000000
+        && data.registrationFee is number && data.registrationFee >= 0 && data.registrationFee <= 10000000
+        && data.advanceEmiAmount is number && data.advanceEmiAmount >= 0 && data.advanceEmiAmount <= 10000000
+        && data.advanceEmiCountsAsFirst is bool
+        && data.totalPayable is number && data.totalPayable >= 0 && data.totalPayable <= 10000000
+        && data.emiCount is number && data.emiCount >= 0 && data.emiCount <= 60
+        && data.monthlyEmiAmount is number && data.monthlyEmiAmount >= 0 && data.monthlyEmiAmount <= 10000000
+        && data.firstEmiDate is string && data.firstEmiDate.size() <= 20
+        && data.monthlyDueDay is number && data.monthlyDueDay >= 1 && data.monthlyDueDay <= 31
+        && data.totalPaid is number && data.totalPaid >= 0 && data.totalPaid <= 10000000
+        && data.registrationPaid is number && data.registrationPaid >= 0 && data.registrationPaid <= 10000000
+        && data.remainingDue is number && data.remainingDue >= 0 && data.remainingDue <= 10000000
+        && data.lastPaymentDate is string && data.lastPaymentDate.size() <= 20
+        && data.status is string && data.status in ['active', 'completed', 'dropped']
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmiInstallment(data) {
+      return data.keys().hasAll([
+          'studentDocId', 'studentId', 'studentName', 'mobileNumber', 'courseName',
+          'installmentNumber', 'dueDate', 'amount', 'paidAmount', 'paymentDate',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentDocId', 'studentId', 'studentName', 'mobileNumber', 'courseName',
+          'installmentNumber', 'dueDate', 'amount', 'paidAmount', 'paymentDate',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.studentDocId is string && data.studentDocId.size() >= 1 && data.studentDocId.size() <= 128
+        && data.studentId is string && data.studentId.size() >= 3 && data.studentId.size() <= 40
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100
+        && data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 15
+        && data.courseName is string && data.courseName.size() >= 2 && data.courseName.size() <= 120
+        && data.installmentNumber is number && data.installmentNumber >= 1 && data.installmentNumber <= 60
+        && data.dueDate is string && data.dueDate.size() >= 8 && data.dueDate.size() <= 20
+        && data.amount is number && data.amount >= 0 && data.amount <= 10000000
+        && data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 10000000
+        && data.paymentDate is string && data.paymentDate.size() <= 20
+        && data.status is string && data.status in ['PAID', 'DUE', 'OVERDUE', 'PARTIALLY PAID']
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentTransaction(data) {
+      return data.keys().hasAll([
+          'receiptNumber', 'studentDocId', 'studentId', 'studentName', 'mobileNumber',
+          'courseName', 'courseDuration', 'paymentType', 'installmentDocId', 'installmentNumber',
+          'amount', 'totalCourseFee', 'previousPaidAmount', 'totalPaidAfter', 'remainingDueAfter',
+          'paymentDate', 'paymentMethod', 'transactionRef', 'notes',
+          'paymentStatus', 'reversalReason', 'reversedAt', 'reversedByEmail',
+          'recordedByUid', 'recordedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'receiptNumber', 'studentDocId', 'studentId', 'studentName', 'mobileNumber',
+          'courseName', 'courseDuration', 'paymentType', 'installmentDocId', 'installmentNumber',
+          'amount', 'totalCourseFee', 'previousPaidAmount', 'totalPaidAfter', 'remainingDueAfter',
+          'paymentDate', 'paymentMethod', 'transactionRef', 'notes',
+          'paymentStatus', 'reversalReason', 'reversedAt', 'reversedByEmail',
+          'recordedByUid', 'recordedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.receiptNumber is string && data.receiptNumber.size() >= 5 && data.receiptNumber.size() <= 60
+        && data.studentDocId is string && data.studentDocId.size() >= 1 && data.studentDocId.size() <= 128
+        && data.studentId is string && data.studentId.size() >= 3 && data.studentId.size() <= 40
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100
+        && data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 15
+        && data.courseName is string && data.courseName.size() >= 2 && data.courseName.size() <= 120
+        && data.courseDuration is string && data.courseDuration.size() >= 1 && data.courseDuration.size() <= 60
+        && data.paymentType is string && data.paymentType in ['Registration Fee', 'Admission Fee', 'EMI', 'Other']
+        && data.installmentDocId is string && data.installmentDocId.size() <= 128
+        && data.installmentNumber is number && data.installmentNumber >= 0 && data.installmentNumber <= 60
+        && data.amount is number && data.amount > 0 && data.amount <= 10000000
+        && data.totalCourseFee is number && data.totalCourseFee >= 0 && data.totalCourseFee <= 10000000
+        && data.previousPaidAmount is number && data.previousPaidAmount >= 0 && data.previousPaidAmount <= 10000000
+        && data.totalPaidAfter is number && data.totalPaidAfter >= 0 && data.totalPaidAfter <= 10000000
+        && data.remainingDueAfter is number && data.remainingDueAfter >= 0 && data.remainingDueAfter <= 10000000
+        && data.paymentDate is string && data.paymentDate.size() >= 8 && data.paymentDate.size() <= 20
+        && data.paymentMethod is string && data.paymentMethod in ['Cash', 'UPI', 'Bank Transfer', 'Online', 'Other']
+        && data.transactionRef is string && data.transactionRef.size() <= 100
+        && data.notes is string && data.notes.size() <= 1000
+        && data.paymentStatus is string && data.paymentStatus in ['PAID', 'PARTIALLY PAID', 'REVERSED']
+        && data.reversalReason is string && data.reversalReason.size() <= 500
+        && data.reversedAt is string && data.reversedAt.size() <= 40
+        && data.reversedByEmail is string && data.reversedByEmail.size() <= 150
+        && data.recordedByUid is string && data.recordedByUid.size() >= 1 && data.recordedByUid.size() <= 128
+        && data.recordedByEmail is string && data.recordedByEmail.size() >= 3 && data.recordedByEmail.size() <= 150
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentAuditLog(data) {
+      return data.keys().hasAll([
+          'entityType', 'entityId', 'studentDocId', 'studentName',
+          'action', 'details', 'actorUid', 'actorEmail', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'entityType', 'entityId', 'studentDocId', 'studentName',
+          'action', 'details', 'actorUid', 'actorEmail', 'createdAt'
+        ])
+        && data.entityType is string && data.entityType in ['enrollment', 'installment', 'payment']
+        && data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 128
+        && data.studentDocId is string && data.studentDocId.size() >= 1 && data.studentDocId.size() <= 128
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 80
+        && data.details is string && data.details.size() <= 500
+        && data.actorUid is string && data.actorUid == request.auth.uid
+        && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 150
+        && data.createdAt is timestamp;
+    }
+
+    // 6. Student Enrollments & Payment Profiles (Strictly Admin-Only)
+    match /student_enrollments/{studentDocId} {
+      allow get: if isValidId(studentDocId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(studentDocId)
+        && isAdmin()
+        && isValidStudentEnrollment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(studentDocId)
+        && isAdmin()
+        && isValidStudentEnrollment(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().studentId == existing().studentId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'enquiryId', 'studentName', 'mobileNumber', 'whatsappNumber', 'email',
+          'courseName', 'courseDuration', 'enrollmentDate',
+          'totalCourseFee', 'registrationFee', 'advanceEmiAmount', 'advanceEmiCountsAsFirst',
+          'totalPayable', 'emiCount', 'monthlyEmiAmount', 'firstEmiDate', 'monthlyDueDay',
+          'totalPaid', 'registrationPaid', 'remainingDue', 'lastPaymentDate',
+          'status', 'notes', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 7. EMI Installments Collection (Strictly Admin-Only)
+    match /emi_installments/{installmentDocId} {
+      allow get: if isValidId(installmentDocId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(installmentDocId)
+        && isAdmin()
+        && isValidEmiInstallment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(installmentDocId)
+        && isAdmin()
+        && isValidEmiInstallment(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().studentDocId == existing().studentDocId
+        && incoming().studentId == existing().studentId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName', 'mobileNumber', 'courseName', 'dueDate', 'amount',
+          'paidAmount', 'paymentDate', 'status', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(installmentDocId) && isAdmin();
+    }
+
+    // 8. Payment Transactions Ledger (Strictly Admin-Only, NEVER deletable, controlled reversal only)
+    match /payments/{paymentDocId} {
+      allow get: if isValidId(paymentDocId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(paymentDocId)
+        && isAdmin()
+        && isValidPaymentTransaction(incoming())
+        && incoming().recordedByUid == request.auth.uid
+        && incoming().paymentStatus in ['PAID', 'PARTIALLY PAID']
+        && incoming().reversalReason == ''
+        && incoming().reversedAt == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(paymentDocId)
+        && isAdmin()
+        && isValidPaymentTransaction(incoming())
+        && existing().paymentStatus != 'REVERSED'
+        && incoming().paymentStatus == 'REVERSED'
+        && incoming().reversalReason.size() >= 3
+        && incoming().reversedAt.size() >= 8
+        && incoming().reversedByEmail.size() >= 3
+        && incoming().receiptNumber == existing().receiptNumber
+        && incoming().studentDocId == existing().studentDocId
+        && incoming().amount == existing().amount
+        && incoming().recordedByUid == existing().recordedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'paymentStatus', 'reversalReason', 'reversedAt', 'reversedByEmail', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 9. Payment Audit Logs (Strictly Admin-Only, Immutable)
+    match /payment_audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId)
+        && isAdmin()
+        && isValidPaymentAuditLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
   }
 }

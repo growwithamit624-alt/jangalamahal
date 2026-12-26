@@ -14,7 +14,7 @@ import {
   UserCheck,
   Wrench,
 } from 'lucide-react';
-import { coursesData, getCourseBySlug } from '../data/courses';
+import { ADMISSION_STATUS_LABEL, coursesData, getCourseBySlug } from '../data/courses';
 import { CourseIcon } from '../components/CourseIcon';
 import { CourseModulesAccordion } from '../components/CourseModulesAccordion';
 import { CourseCareerSection } from '../components/CourseCareerSection';
@@ -27,11 +27,11 @@ import { usePageMeta } from '../hooks/usePageMeta';
 export function CourseDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const course = slug ? getCourseBySlug(slug) : undefined;
-  const isComingSoon = course?.status === 'coming_soon';
+  const isComingSoon = false;
 
   usePageMeta({
     title: course
-      ? `${course.title}${isComingSoon ? ' (Coming Soon)' : ''} | Jangalmahal Digital Academy, Jhargram`
+      ? `${course.title} | Jangalmahal Digital Academy, Jhargram`
       : 'Course Not Found | Jangalmahal Digital Academy',
     description: course
       ? `${course.shortDescription} Offered by Jangalmahal Digital Academy (JDA) in Jhargram, West Bengal.`
@@ -90,11 +90,10 @@ export function CourseDetailPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-8">
               <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FF8A00] mb-4">
-                {isComingSoon && (
-                  <span className="inline-flex items-center px-3 py-1 rounded-md text-[11px] font-bold bg-[#FF8A00] text-[#08090C] mr-1">
-                    COMING SOON
-                  </span>
-                )}
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-[0.08em] uppercase bg-emerald-600 text-white border border-emerald-400/35 shadow-[0_0_16px_rgba(16,185,129,0.35)] whitespace-nowrap mr-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" aria-hidden="true" />
+                  {ADMISSION_STATUS_LABEL}
+                </span>
                 <span>Program {course.number}</span>
                 <span aria-hidden="true">·</span>
                 <span>{course.categoryLabel}</span>
@@ -323,15 +322,15 @@ export function CourseDetailPage() {
                 className="lg:col-span-7 bg-[#111318] text-white border border-white/10 rounded-2xl p-6 sm:p-8 flex flex-col justify-center"
               >
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#FF8A00] mb-2">
-                  Upcoming Program Status
+                  Admission Going On
                 </p>
                 <h2 className="text-xl font-bold text-white">
-                  Curriculum &amp; Launch Updates Coming Soon
+                  Program Overview &amp; Admission Guidance
                 </h2>
                 <p className="mt-2.5 text-sm text-[#A1A1AA] leading-relaxed">
-                  Detailed learning modules and career pathways for {course.title} will be published
-                  prior to the first batch announcement. Register via Get Notified to receive launch
-                  updates directly.
+                  Detailed learning modules and batch schedules for {course.title} are shared
+                  directly during admission counselling. Submit an enquiry to get started with
+                  Jangalmahal Digital Academy.
                 </p>
               </Reveal>
             )}
@@ -453,15 +452,14 @@ export function CourseDetailPage() {
                 className="group bg-[#F5F6F8]/70 hover:bg-white border border-neutral-200 rounded-2xl p-6 hover:border-[#111318]/40 transition-all hover:-translate-y-0.5 flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                     <p className="text-xs font-semibold text-[#FF8A00]">
                       Program {other.number} · {other.categoryLabel}
                     </p>
-                    {other.status === 'coming_soon' && (
-                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#111318] text-[#FF8A00]">
-                        Coming Soon
-                      </span>
-                    )}
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-600 text-white whitespace-nowrap shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white" aria-hidden="true" />
+                      {ADMISSION_STATUS_LABEL}
+                    </span>
                   </div>
                   <h3 className="text-base font-bold text-[#111318] group-hover:text-[#FF8A00] transition-colors">
                     {other.title}
@@ -471,7 +469,7 @@ export function CourseDetailPage() {
                   </p>
                 </div>
                 <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#111318]">
-                  {other.status === 'coming_soon' ? 'Preview Launch Info' : 'Explore Course'}
+                  Explore Course
                   <ArrowRight className="w-3.5 h-3.5 text-[#FF8A00]" aria-hidden="true" />
                 </span>
               </Link>

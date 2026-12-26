@@ -183,3 +183,44 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Printable A4 compact Payment Receipt isolation */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111318 !important;
+    overflow: visible !important;
+  }
+
+  body.jda-printing-receipt * {
+    visibility: hidden !important;
+  }
+
+  body.jda-printing-receipt #jda-printable-receipt,
+  body.jda-printing-receipt #jda-printable-receipt * {
+    visibility: visible !important;
+  }
+
+  body.jda-printing-receipt #jda-printable-receipt {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+  }
+
+  .jda-no-print {
+    display: none !important;
+  }
+}
+

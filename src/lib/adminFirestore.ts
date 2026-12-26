@@ -264,13 +264,30 @@ export async function removeCourseRecord(courseId: string): Promise<void> {
 }
 
 export async function syncOfficialCatalogCourses(existing: CourseRecord[]): Promise<number> {
-  const existingTitles = new Set(existing.map((c) => c.title.trim().toLowerCase()));
-  let added = 0;
+  const existingByTitle = new Map(existing.map((c) => [c.title.trim().toLowerCase(), c]));
+  let updatedOrAdded = 0;
 
   for (const item of coursesData) {
-    if (existingTitles.has(item.title.trim().toLowerCase())) continue;
     const mappedStatus: ManagedCourseStatus =
       item.status === 'coming_soon' ? 'coming_soon' : 'active';
+    const match = existingByTitle.get(item.title.trim().toLowerCase());
+    if (match) {
+      if (match.status === 'coming_soon' && mappedStatus === 'active') {
+        await saveCourseRecord(
+          {
+            id: match.id,
+            title: match.title,
+            category: match.category,
+            duration: match.duration,
+            status: 'active',
+            description: match.description,
+          },
+          true
+        );
+        updatedOrAdded += 1;
+      }
+      continue;
+    }
     await saveCourseRecord(
       {
         id: item.id,
@@ -282,10 +299,10 @@ export async function syncOfficialCatalogCourses(existing: CourseRecord[]): Prom
       },
       false
     );
-    added += 1;
+    updatedOrAdded += 1;
   }
 
-  return added;
+  return updatedOrAdded;
 }
 
 export async function saveStaffMemberRecord(

@@ -311,7 +311,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 3: ALL SIX LEARNING PROGRAMS (INCLUDING GENERATIVE AI & AGENTIC AI COMING SOON) */}
+      {/* SECTION 3: ALL SIX LEARNING PROGRAMS (ADMISSION GOING ON) */}
       <section className="relative bg-[#111318] text-white py-20 lg:py-28 overflow-hidden border-b border-white/10">
         <div
           aria-hidden="true"
@@ -335,9 +335,9 @@ export function HomePage() {
                 Explore Our Learning Programs
               </h2>
               <p className="mt-3 text-[15px] sm:text-base text-[#A1A1AA] leading-relaxed">
-                Three active programs open for admission enquiry—spanning Digital Marketing,
-                Advanced AI &amp; Technology, and Advanced Generative AI—plus upcoming batches for
-                Basic Computer Application, Computer &amp; AI Office Productivity, and Agentic AI.
+                Admission is going on for all six programs—spanning Basic Computer Application,
+                Computer &amp; AI Office Productivity, AI &amp; Digital Marketing, Advanced AI
+                &amp; Technology, Advanced Generative AI, and Agentic AI.
               </p>
             </div>
             <Link

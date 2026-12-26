@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Clock, ExternalLink, Mail, MapPin, Phone } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { siteConfig } from '../data/siteConfig';
-import { coursesData } from '../data/courses';
+import { ADMISSION_STATUS_LABEL, coursesData } from '../data/courses';
 
 const quickLinks = [
   { to: '/', label: 'Home' },
@@ -150,14 +150,12 @@ export function Footer() {
                 <li key={course.id}>
                   <Link
                     to={`/courses/${course.slug}`}
-                    className="text-[#A1A1AA] hover:text-[#FF8A00] transition-colors leading-snug inline-flex items-baseline gap-2"
+                    className="text-[#A1A1AA] hover:text-[#FF8A00] transition-colors leading-snug inline-flex flex-wrap items-center gap-x-2 gap-y-1"
                   >
                     <span>{course.title}</span>
-                    {course.status === 'coming_soon' && (
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#FF8A00] whitespace-nowrap">
-                        · Coming Soon
-                      </span>
-                    )}
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-[0.06em] bg-emerald-600 text-white whitespace-nowrap shrink-0">
+                      {ADMISSION_STATUS_LABEL}
+                    </span>
                   </Link>
                 </li>
               ))}

@@ -18,6 +18,7 @@ import {
   saveCourseRecord,
   syncOfficialCatalogCourses,
 } from '../../lib/adminFirestore';
+import { ADMISSION_STATUS_LABEL } from '../../data/courses';
 
 interface CourseManagementViewProps {
   courses: CourseRecord[];
@@ -64,7 +65,7 @@ export function CourseManagementView({
     setTitle(course.title);
     setCategory(course.category);
     setDuration(course.duration);
-    setStatus(course.status);
+    setStatus(course.status === 'archived' ? 'archived' : 'active');
     setDescription(course.description);
     setModalOpen(true);
   };
@@ -107,8 +108,8 @@ export function CourseManagementView({
       const added = await syncOfficialCatalogCourses(courses);
       onFeedback(
         added > 0
-          ? `Imported ${added} official website courses into Firestore.`
-          : 'All official website courses are already present.',
+          ? `Synced ${added} official website ${added === 1 ? 'course' : 'courses'} in Firestore.`
+          : 'All official website courses are already up to date.',
         'success'
       );
     } catch {
@@ -179,26 +180,28 @@ export function CourseManagementView({
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {courses.map((course) => {
             const count = enquiryCountByCourse.get(course.title) || 0;
-            const statusColor =
-              course.status === 'active'
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : course.status === 'coming_soon'
-                  ? 'bg-amber-50 text-amber-800 border-amber-200'
-                  : 'bg-neutral-100 text-neutral-600 border-neutral-300';
+            const isArchived = course.status === 'archived';
+            const statusColor = isArchived
+              ? 'bg-neutral-100 text-neutral-600 border-neutral-300'
+              : 'bg-emerald-600 text-white border-emerald-600';
+            const statusLabel = isArchived ? 'Archived' : ADMISSION_STATUS_LABEL;
             return (
               <div
                 key={course.id}
                 className="bg-white border border-neutral-200 rounded-2xl p-5 flex flex-col justify-between shadow-[0_2px_10px_rgba(17,19,24,0.03)]"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FF8A00]">
                       {course.category}
                     </span>
                     <span
-                      className={`px-2 py-0.5 text-[10px] font-semibold uppercase rounded-md border ${statusColor}`}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded-full border whitespace-nowrap ${statusColor}`}
                     >
-                      {course.status.replace('_', ' ')}
+                      {!isArchived && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-white" aria-hidden="true" />
+                      )}
+                      {statusLabel}
                     </span>
                   </div>
                   <h3 className="mt-2 text-base font-bold text-[#111318]">{course.title}</h3>
@@ -315,8 +318,7 @@ export function CourseManagementView({
                   onChange={(e) => setStatus(e.target.value as ManagedCourseStatus)}
                   className="w-full min-h-[40px] px-3 py-2 text-sm border border-neutral-300 rounded-xl"
                 >
-                  <option value="active">Active</option>
-                  <option value="coming_soon">Coming Soon</option>
+                  <option value="active">{ADMISSION_STATUS_LABEL}</option>
                   <option value="archived">Archived</option>
                 </select>
               </div>
